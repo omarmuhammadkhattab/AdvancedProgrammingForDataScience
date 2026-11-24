@@ -21,7 +21,7 @@
 <header class="hero">
   <div class="hero-inner">
     <div>
-      <div class="eyebrow">reference <b>·</b> chapters 1–3</div>
+      <div class="eyebrow">reference <b>·</b> chapters 1–4</div>
       <h1>Everything on <span class="u">one page</span>.</h1>
       <p class="lead">Syntax and patterns from every chapter, short and searchable. Each card says which chapter it comes from, so you can jump back for the full explanation.</p>
     </div>
@@ -31,11 +31,11 @@
 
 <div class="page">
 <main class="content">
-  <input class="txt" id="ref-search" type="search" placeholder="Search the cheat sheet… (e.g. yield, getattr, join, __repr__)" aria-label="Search the cheat sheet">
+  <input class="txt" id="ref-search" type="search" placeholder="Search the cheat sheet… (e.g. yield, getattr, join, except)" aria-label="Search the cheat sheet">
   <p class="small muted" id="ref-count"></p>
 
 <section class="section" id="r-speed">
-  <div class="sec-head"><span class="sec-num">L1</span><h2>Writing faster Python</h2></div>
+  <div class="sec-head"><span class="sec-num">1</span><h2>Writing faster Python</h2></div>
   <div class="grid">
     <div class="obj"><div class="ty"><b>measure</b> first</div><div class="bd"><pre class="hl-py">import timeit
 timeit.timeit("sum(range(100))", number=10_000)
@@ -71,7 +71,7 @@ a = np.arange(1_000_000)
 </section>
 
 <section class="section" id="r-class">
-  <div class="sec-head"><span class="sec-num">L2</span><h2>Classes and objects</h2></div>
+  <div class="sec-head"><span class="sec-num">2</span><h2>Classes and objects</h2></div>
   <div class="grid">
     <div class="obj"><div class="ty">class <b>template</b></div><div class="bd"><pre class="hl-py">class Person:
     count = 0                         # class attribute (shared)
@@ -120,7 +120,7 @@ def set_salary(self, v):
 </section>
 
 <section class="section" id="r-special">
-  <div class="sec-head"><span class="sec-num">L3</span><h2>Special methods</h2></div>
+  <div class="sec-head"><span class="sec-num">3</span><h2>Special methods</h2></div>
   <div class="grid">
     <div class="obj"><div class="ty"><b>__str__</b>, <b>__repr__</b>, <b>__eq__</b></div><div class="bd"><pre class="hl-py">class Person:
     def __init__(self, name, age):
@@ -149,7 +149,7 @@ def set_salary(self, v):
 </section>
 
 <section class="section" id="r-deco">
-  <div class="sec-head"><span class="sec-num">L3</span><h2>Functions as objects &amp; decorators</h2></div>
+  <div class="sec-head"><span class="sec-num">3</span><h2>Functions as objects &amp; decorators</h2></div>
   <div class="grid">
     <div class="obj"><div class="ty"><b>closure</b></div><div class="bd"><pre class="hl-py">def outer(x):
     def inner(y):
@@ -183,7 +183,7 @@ def printer(msg): ...
 </section>
 
 <section class="section" id="r-meta">
-  <div class="sec-head"><span class="sec-num">L3</span><h2><code>type</code> and metaclasses</h2></div>
+  <div class="sec-head"><span class="sec-num">3</span><h2><code>type</code> and metaclasses</h2></div>
   <div class="grid">
     <div class="obj"><div class="ty">the <b>type</b> chain</div><div class="bd"><pre class="hl-py">type(10)          # int
 type(int)         # type
@@ -211,7 +211,7 @@ type(Dog)          # __main__.Registry</pre><div class="from">chapter 3 · 3.7</
 </section>
 
 <section class="section" id="r-gen">
-  <div class="sec-head"><span class="sec-num">L3</span><h2>Generators</h2></div>
+  <div class="sec-head"><span class="sec-num">3</span><h2>Generators</h2></div>
   <div class="grid">
     <div class="obj"><div class="ty">generator <b>function</b></div><div class="bd"><pre class="hl-py">def my_range(n):
     i = 0
@@ -227,6 +227,46 @@ for x in my_range(3): ... # for handles StopIteration</pre><div class="from">cha
 (x * x for x in data)     # generator: one at a time
 sum(x * x for x in data)  # no list built</pre><div class="from">chapter 3 · 3.8</div></div></div>
     <div class="obj"><div class="ty"><b>return</b> vs <b>yield</b></div><div class="bd"><p><code>return</code> gives one value and the function is finished. <code>yield</code> gives a value and the function <strong>pauses</strong>, keeping its local variables, until the next <code>next()</code>. A generator can be looped over only once.</p><div class="from">chapter 3 · 3.8</div></div></div>
+  </div>
+</section>
+
+<section class="section" id="r-errors">
+  <div class="sec-head"><span class="sec-num">4</span><h2>Errors, exceptions &amp; debugging</h2></div>
+  <div class="grid">
+    <div class="obj"><div class="ty">three <b>kinds of error</b></div><div class="bd"><p><strong>Syntax</strong>: breaks the grammar, nothing runs. <strong>Runtime</strong>: an exception at one line; the lines before it ran. <strong>Logical</strong>: no error, wrong answer — only tests catch it.</p><div class="from">chapter 4 · 4.1–4.4</div></div></div>
+    <div class="obj"><div class="ty">everyday <b>exceptions</b></div><div class="bd"><p><code>NameError</code> unknown name · <code>ZeroDivisionError</code> · <code>TypeError</code> wrong type for the operation · <code>IndexError</code> bad list position · <code>KeyError</code> missing dict key · <code>FileNotFoundError</code> · <code>ValueError</code> right type, bad value. Read tracebacks bottom-up.</p><div class="from">chapter 4 · 4.3</div></div></div>
+    <div class="obj"><div class="ty">input <b>sanitization</b></div><div class="bd"><pre class="hl-py">n = int(input())              # input() returns a str
+if -len(lst) &lt;= n &lt; len(lst):
+    print(lst[n])
+name = input().strip().lower()  # clean, then check
+print(ages.get(name, "unknown"))</pre><div class="from">chapter 4 · 4.5</div></div></div>
+    <div class="obj"><div class="ty"><b>try</b> / except / else / finally</div><div class="bd"><pre class="hl-py">try:
+    value = 10 / int(text)
+except (ValueError, ZeroDivisionError) as e:
+    print("bad input:", e)    # specific first
+except Exception as e:        # catch-all, last
+    print("unexpected:", e)
+else:
+    print(value)              # only if no exception
+finally:
+    print("always runs")      # clean-up</pre><div class="from">chapter 4 · 4.6, 4.8</div></div></div>
+    <div class="obj"><div class="ty"><b>raise</b> &amp; custom exceptions</div><div class="bd"><pre class="hl-py">class NegativeAgeError(Exception):
+    pass
+
+def validate_age(a):
+    if a &lt; 0:
+        raise NegativeAgeError("Age cannot be negative")
+
+raise ValueError("mean() needs at least one value")</pre><div class="from">chapter 4 · 4.7</div></div></div>
+    <div class="obj"><div class="ty"><b>pdb</b> debugger</div><div class="bd"><pre class="hl-py">breakpoint()       # or: import pdb; pdb.set_trace()
+# at the (Pdb) prompt:
+# n next line    s step into    c continue
+# p x  print     whatis x  type  display x
+# l list code    b 12 breakpoint  q quit</pre><div class="from">chapter 4 · 4.9</div></div></div>
+    <div class="obj"><div class="ty">test <b>cases</b> &amp; assert</div><div class="bd"><pre class="hl-py">tests = [(3, 0.75), (1, 0.5), (0, 0.0)]
+for x, expected in tests:
+    assert abs(ratio(x) - expected) &lt; 1e-9, x
+# include edge cases: 0, negatives, [], first/last</pre><div class="from">chapter 4 · 4.10</div></div></div>
   </div>
 </section>
 
@@ -247,6 +287,10 @@ sum(x * x for x in data)  # no list built</pre><div class="from">chapter 3 · 3.
     <div class="obj"><div class="ty"><b>metaclass</b></div><div class="bd"><p>A class whose instances are classes. <code>type</code> is the default.</p></div></div>
     <div class="obj"><div class="ty"><b>iterator</b></div><div class="bd"><p>An object you can step through with <code>next()</code> one item at a time.</p></div></div>
     <div class="obj"><div class="ty"><b>generator</b></div><div class="bd"><p>A function that uses <code>yield</code> to produce an iterator, making values lazily.</p></div></div>
+    <div class="obj"><div class="ty"><b>exception</b></div><div class="bd"><p>An object Python raises when something goes wrong at run time; it stops the program unless an <code>except</code> catches it.</p></div></div>
+    <div class="obj"><div class="ty"><b>traceback</b></div><div class="bd"><p>The error report listing the chain of calls that led to an exception; read it from the bottom up.</p></div></div>
+    <div class="obj"><div class="ty"><b>input sanitization</b></div><div class="bd"><p>Checking and cleaning outside input before using it.</p></div></div>
+    <div class="obj"><div class="ty"><b>breakpoint</b></div><div class="bd"><p>A place where the debugger pauses the program so you can inspect it.</p></div></div>
     <div class="obj"><div class="ty"><b>MapReduce</b></div><div class="bd"><p>Split a big job into map (process pieces in parallel) and reduce (combine results); the model behind Hadoop.</p></div></div>
   </div>
 </section>

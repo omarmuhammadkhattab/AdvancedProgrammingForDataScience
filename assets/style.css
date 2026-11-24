@@ -291,3 +291,45 @@ footer.site code{white-space:normal}
 .onion{display:flex;flex-direction:column;gap:.35rem;font-family:var(--f-mono);font-size:.8rem}
 .onion .layer{border:2px solid var(--line);border-radius:10px;padding:.4rem .6rem}
 @media (max-width:640px){ p code, li code, .q-text code, .explain code{white-space:normal;overflow-wrap:anywhere} }
+
+/* ---------- typed input for cells that call input() (Ch 4) ---------- */
+.cell .stdin{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:.35rem .75rem;border-bottom:1px dashed var(--line);background:var(--py-yellow-soft)}
+.cell .stdin .lbl{font-family:var(--f-mono);font-size:.68rem;color:var(--muted);margin-right:.15rem}
+.cell .stdin input.txt{padding:.18rem .45rem;font-size:.8rem;max-width:100%}
+
+/* read-only code and terminal transcripts */
+pre.static{font-family:var(--f-mono);font-size:.8rem;line-height:1.55;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:.7rem .9rem;margin:1rem 0;overflow-x:auto;white-space:pre;color:var(--ink)}
+pre.static.term{background:var(--bar);color:#e6edf3;border-color:var(--bar)}
+pre.static.term .cmd{color:var(--py-yellow)}
+pre.static .static-lbl{display:block;font-size:.66rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.35rem}
+
+/* ---------- Ch 4 labs ---------- */
+.codeview .ln.skip{opacity:.45}
+.codeview .ln.boom{background:color-mix(in srgb,var(--coral) 20%,transparent)}
+.flow-out{font-family:var(--f-mono);font-size:.82rem;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:.55rem .9rem;margin:.4rem 0;white-space:pre-wrap;min-height:2.4em}
+.flow-out .e{color:var(--coral);font-weight:600}
+.tree{font-family:var(--f-mono);font-size:.8rem;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:.5rem .8rem;margin:.4rem 0;overflow-x:auto;line-height:1.7}
+.tree div{white-space:pre}
+.tree span{padding:0 .2rem;border-radius:4px}
+.tree .on{background:color-mix(in srgb,var(--py-yellow) 35%,transparent);font-weight:700}
+.tree .hit{background:color-mix(in srgb,var(--coral) 22%,transparent);color:var(--coral);font-weight:700}
+.handlers{display:grid;gap:.3rem;margin:.4rem 0}
+.handlers div{font-family:var(--f-mono);font-size:.8rem;border:1px solid var(--line);border-radius:7px;padding:.3rem .6rem;background:var(--panel2)}
+.handlers div.catch{border-color:var(--green);background:var(--green-soft);font-weight:700}
+.handlers div.dead{opacity:.55;text-decoration:line-through}
+.sort-q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:center;border-bottom:1px dashed var(--line);padding:.5rem 0}
+.sort-q pre{font-family:var(--f-mono);font-size:.8rem;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--code-bg);border-radius:6px;padding:.35rem .6rem}
+.sort-q .fb{grid-column:1 / -1;font-size:.9rem;display:none}
+.sort-q.done .fb{display:block}
+.sort-q .btn.right{background:var(--green);border-color:var(--green);color:#fff}
+.sort-q .btn.wrong{background:var(--coral);border-color:var(--coral);color:#fff}
+.console{font-family:var(--f-mono);font-size:.8rem;background:var(--bar);color:#e6edf3;border-radius:8px;padding:.6rem .85rem;margin:.4rem 0;height:12rem;overflow-y:auto;white-space:pre-wrap}
+.console .cmd{color:var(--py-yellow)}
+.console .dim{color:#9fb0c0}
+.tests{width:100%;border-collapse:collapse;font-family:var(--f-mono);font-size:.8rem}
+.tests td,.tests th{border-bottom:1px solid var(--line);padding:.3rem .5rem;text-align:left}
+.tests .pass{color:var(--green);font-weight:700}
+.tests .fail{color:var(--coral);font-weight:700}
+.lab textarea.code{width:100%;font-family:var(--f-mono);font-size:.84rem;line-height:1.55;background:var(--code-bg);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:.6rem .8rem;resize:vertical;tab-size:4}
+@media (max-width:640px){ .sort-q{grid-template-columns:1fr} }
+@media (max-width:900px){ .topbar .brand .t{display:none} }

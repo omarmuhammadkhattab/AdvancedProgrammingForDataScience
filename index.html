@@ -18,8 +18,8 @@
       <div class="eyebrow">Python <b>·</b> interactive notes <b>·</b> free</div>
       <h1>Advanced Programming for <span class="u">Data Science</span></h1>
       <p class="lead">Interactive notes for anyone who knows basic Python and wants to write faster, cleaner code for data science. Every example comes with its real output — and a real Python 3.12 runs in your browser, so you can edit any cell and run it yourself. No installation, nothing to set up.</p>
-      <div class="tags"><span>performance</span><span>OOP</span><span>decorators</span><span>metaclasses</span><span>generators</span></div>
-      <div class="meta"><span><b>You need:</b> basic Python (variables, loops, functions)</span><span><b>Inside:</b> 3 chapters · 187 live cells · 14 labs · 3 quizzes</span></div>
+      <div class="tags"><span>performance</span><span>OOP</span><span>decorators</span><span>metaclasses</span><span>generators</span><span>error handling</span><span>debugging</span></div>
+      <div class="meta"><span><b>You need:</b> basic Python (variables, loops, functions)</span><span><b>Inside:</b> 4 chapters · 224 live cells · 19 labs · 4 quizzes</span></div>
     </div>
     <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> import this<br><span class="o">Beautiful is better than ugly.</span><br><span class="o">Explicit is better than implicit.</span><br><span class="o">Simple is better than complex.</span><br><span class="o">Readability counts.</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
   </div>
@@ -55,11 +55,20 @@
         <div class="prog"></div>
       </div>
     </a>
+    <a class="lec" href="lecture4.html" data-id="l4">
+      <div class="ty">chapter <b>04</b> · lecture4.html</div>
+      <div class="bd">
+        <h3>Debugging &amp; Error Handling</h3>
+        <p>Syntax, runtime and logical errors; the everyday exceptions; input sanitization; <code>try</code> / <code>except</code> / <code>else</code> / <code>finally</code>; raising your own exceptions; the <code>pdb</code> debugger; and test cases.</p>
+        <div class="tags"><span>exceptions</span><span>try / except</span><span>raise</span><span>pdb</span><span>assert</span></div>
+        <div class="prog"></div>
+      </div>
+    </a>
     <a class="lec" href="reference.html" data-id="ref">
       <div class="ty">reference · reference.html</div>
       <div class="bd">
         <h3>Cheat sheet</h3>
-        <p>All the syntax from the three chapters on one page: speed tips, class templates, special methods, decorator and generator patterns, and a glossary. Searchable.</p>
+        <p>All the syntax from the four chapters on one page: speed tips, class templates, special methods, decorator and generator patterns, and a glossary. Searchable.</p>
         <div class="tags"><span>syntax</span><span>patterns</span><span>glossary</span></div>
         <div class="prog"></div>
       </div>
@@ -70,7 +79,7 @@
   <div class="grid">
     <div class="obj"><div class="ty"><b>cells</b></div><div class="bd"><p>Each grey box is a code cell with its saved output underneath, exactly as Python produced it. Press <strong>▶ run</strong> to run it live, <strong>✎ edit</strong> to change the code (Shift+Enter runs), and <strong>⏫ run all above</strong> if a cell needs variables from earlier ones.</p></div></div>
     <div class="obj"><div class="ty"><b>live Python</b></div><div class="bd"><p>The first run downloads Python (about 10 MB, then cached) — give it a few seconds. All cells on a page share one namespace, like one notebook. The pill in the corner shows its state; <strong>restart</strong> clears every variable.</p></div></div>
-    <div class="obj"><div class="ty"><b>labs</b></div><div class="bd"><p>Dark-headed panels are hands-on labs: bytecode viewer, speed races, attribute lookup diagrams, a decorator stack builder, a generator stepper. Click around — you can't break anything.</p></div></div>
+    <div class="obj"><div class="ty"><b>labs</b></div><div class="bd"><p>Dark-headed panels are hands-on labs: bytecode viewer, speed races, attribute lookup diagrams, a decorator stack builder, a generator stepper, a debugger to drive. Click around — you can't break anything.</p></div></div>
     <div class="obj"><div class="ty"><b>colour key</b></div><div class="bd"><p><span class="badge-k" style="color:var(--py-blue);font-weight:700">blue</span> plain-English explanations · <span style="color:var(--coral);font-weight:700">coral</span> common traps · <span style="color:var(--py-yellow);font-weight:700;text-shadow:0 0 1px #0004">yellow</span> key ideas · <span style="color:var(--green);font-weight:700">green</span> worth knowing: analogies, real timings and practical advice. Cells labelled <em>extra</em> go one step further than the basics.</p></div></div>
   </div>
 

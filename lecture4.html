@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch 4 · Debugging &amp; Error Handling — Advanced Programming for Data Science</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js"></script>
+</head>
+<body data-page="l4">
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow">chapter 4 <b>·</b> debugging &amp; error handling</div>
+      <h1>Every program breaks. <span class="u">Good ones</span> break politely.</h1>
+      <p class="lead">The three kinds of error and how to tell them apart, the exceptions you'll meet every day, and what to do about them: check your input, catch exceptions with <code>try</code> / <code>except</code> / <code>else</code> / <code>finally</code>, raise your own, step through code with the Python debugger, and write test cases. Cells that call <code>input()</code> have a box for what you'd type, so you can feed them bad input on purpose.</p>
+      <div class="tags"><span>SyntaxError</span><span>runtime errors</span><span>logical errors</span><span>input sanitization</span><span>try / except</span><span>else / finally</span><span>raise</span><span>custom exceptions</span><span>pdb</span><span>test cases</span></div>
+      <div class="meta"><span><b>Builds on:</b> basic Python, and classes from chapter 2</span><span><b>Hands-on:</b> 37 live cells · 5 labs · quiz</span></div>
+    </div>
+    <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> 10 / 0<br><span class="o" style="color:var(--coral)">ZeroDivisionError: division by zero</span><br><span class="p">&gt;&gt;&gt;</span> try:<br><span class="p">...</span>     10 / 0<br><span class="p">...</span> except ZeroDivisionError:<br><span class="p">...</span>     print("Cannot divide by zero!")<br><span class="o">Cannot divide by zero!</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
+  </div>
+</header>
+
+<div class="page">
+<main class="content">
+
+<section class="section" id="s-kinds">
+  <div class="sec-head"><span class="sec-num">4.1</span><h2>Three kinds of error</h2></div>
+  <p>Every programming error falls into one of three groups. They differ in <strong>when</strong> you find out about them and <strong>whether Python tells you</strong> at all:</p>
+  <div class="table-wrap"><table class="t">
+    <tr><th>kind</th><th>what's wrong</th><th>when you find out</th><th>does Python tell you?</th></tr>
+    <tr><td><strong>Syntax error</strong></td><td>the code breaks the grammar of the language</td><td>before anything runs</td><td>yes: <code>SyntaxError</code>, <code>IndentationError</code></td></tr>
+    <tr><td><strong>Runtime error</strong></td><td>the code is valid, but one step is impossible with these values</td><td>while it runs, at that line</td><td>yes: an exception such as <code>ZeroDivisionError</code></td></tr>
+    <tr><td><strong>Logical error</strong></td><td>the code runs fine but computes the wrong thing</td><td>only when you check the result</td><td><strong>no</strong> — no error, just a wrong answer</td></tr>
+  </table></div>
+  <div class="note plain"><div class="lbl">In plain English</div><p>A syntax error is a sentence with broken grammar: nobody can even read it. A runtime error is a readable instruction that turns out to be impossible ("divide by zero"). A logical error is a perfectly clear instruction that's simply the wrong one — the most dangerous kind, because nothing warns you.</p></div>
+  <div class="lab" id="lab-kind">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Which kind of error is it?</span></div>
+    <div class="lab-body">
+      <p class="hint">Each line below has one problem. Pick syntax, runtime or logical.</p>
+      <div id="kd-list"></div>
+      <div class="row"><span class="stat"><span class="k2">score</span><span class="v" id="kd-score">0 / 0</span></span><button class="btn" id="kd-reset">↺ start again</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-syntax">
+  <div class="sec-head"><span class="sec-num">4.2</span><h2>Syntax errors</h2></div>
+  <p>A <strong>syntax error</strong> means the code isn't written according to the rules of Python, so the interpreter can't translate it into anything it can run. The usual suspects: a missing <code>:</code> at the end of a <code>for</code> or <code>if</code> line, brackets that don't match, wrong indentation, and <code>=</code> (assignment) where you meant <code>==</code> (comparison).</p>
+  <div class="cell" data-label="missing : at the end of the for line"><pre class="py">for i in range(10)
+    print(i)</pre>
+  <pre class="o err">SyntaxError: expected ':' (line 1)</pre></div>
+  <div class="cell" data-label="a bracket that is never closed"><pre class="py">x = eval(input())
+y = ((x+5)*12+4</pre>
+  <pre class="o err">SyntaxError: '(' was never closed (line 2)</pre></div>
+  <div class="note key"><div class="lbl">Nothing ran</div><p>Line 1 of that cell asks for input, yet Python never asked. A syntax error is found while the whole cell is being <strong>read</strong>, before a single line runs. You can see it here: the first <code>print</code> is fine, but it never prints.</p></div>
+  <div class="cell" data-label="extra — a syntax error stops the whole cell, even the lines above it"><pre class="py">print("does line 1 run?")
+print("hello"</pre>
+  <pre class="o err">SyntaxError: '(' was never closed (line 2)</pre></div>
+  <div class="cell" data-label="the loop body is not indented"><pre class="py">s = 0
+for i in range(10):
+s += i
+    print(i)</pre>
+  <pre class="o err">IndentationError: expected an indented block after 'for' statement on line 2 (line 3)</pre></div>
+  <div class="cell" data-label="= (assign) where == (compare) was meant"><pre class="py">while x = 4:
+    s += x</pre>
+  <pre class="o err">SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='? (line 1)</pre></div>
+  <div class="note ok"><div class="lbl">Newer Python helps</div><p>Recent Python versions (3.10+) give much more specific messages than older ones: <em>expected ':'</em>, <em>'(' was never closed</em>, <em>Maybe you meant '==' … instead of '='?</em>. Older versions just said <em>invalid syntax</em>. The line number points at where Python got confused, which is sometimes one line <em>after</em> the real mistake (an unclosed bracket, for example). Your editor usually underlines syntax errors in red before you even run anything.</p></div>
+</section>
+
+<section class="section" id="s-runtime">
+  <div class="sec-head"><span class="sec-num">4.3</span><h2>Runtime errors: exceptions</h2></div>
+  <p>A <strong>runtime error</strong> happens while the program is running: the code is valid Python, but one step can't be done with the values it has. Python stops at that line and <strong>raises an exception</strong> whose name tells you what went wrong. These are the ones you'll meet every day:</p>
+  <div class="cell" data-label="NameError — using a name that was never defined"><pre class="py">result = number / 2</pre>
+  <pre class="o err">NameError: name 'number' is not defined</pre></div>
+  <div class="cell" data-label="ZeroDivisionError"><pre class="py">result = 5 / 0</pre>
+  <pre class="o err">ZeroDivisionError: division by zero</pre></div>
+  <div class="cell" data-label="TypeError — an operation the type doesn't support"><pre class="py">word = "data"
+w1 = word * 3
+print(w1)
+w2 = word ** 2
+print(w2)</pre>
+  <pre class="o err">datadatadata
+TypeError: unsupported operand type(s) for ** or pow(): 'str' and 'int'</pre></div>
+  <div class="note key"><div class="lbl">Unlike a syntax error…</div><p>…a runtime error lets everything <em>before</em> it run. <code>word * 3</code> is fine for a string (it repeats it), so <code>w1</code> is printed. Then <code>word ** 2</code> has no meaning for text, and the program stops there: the last <code>print</code> never happens.</p></div>
+  <div class="cell" data-label="IndexError — a position that doesn't exist"><pre class="py">lst = [1, 3, 6]
+print(lst[3])</pre>
+  <pre class="o err">IndexError: list index out of range</pre></div>
+  <div class="cell" data-label="KeyError — a key that isn't in the dictionary (keys are case-sensitive)"><pre class="py">person = {'name': 'Ahmed', 'age': 25}
+print(person['Name'])</pre>
+  <pre class="o err">KeyError: 'Name'</pre></div>
+  <div class="cell" data-label="FileNotFoundError"><pre class="py">input_file = open("file.txt")</pre>
+  <pre class="o err">FileNotFoundError: [Errno 44] No such file or directory: 'file.txt'</pre></div>
+  <div class="cell" data-label="int() can turn text into a number…"><pre class="py">int('9')</pre>
+  <pre class="o" data-out="expr">9</pre></div>
+  <div class="cell" data-label="…but only if the text is a number: ValueError"><pre class="py">int('data')</pre>
+  <pre class="o err">ValueError: invalid literal for int() with base 10: 'data'</pre></div>
+  <div class="table-wrap"><table class="t">
+    <tr><th>exception</th><th>means</th><th>typical fix</th></tr>
+    <tr><td class="mono">NameError</td><td>the name doesn't exist (typo, or defined later / in another cell)</td><td>check spelling; define it first</td></tr>
+    <tr><td class="mono">ZeroDivisionError</td><td>dividing by zero</td><td>check the divisor before dividing</td></tr>
+    <tr><td class="mono">TypeError</td><td>the operation doesn't work on this type (<code>"a" ** 2</code>, <code>"4" + 2</code>)</td><td>convert first: <code>int()</code>, <code>str()</code>, <code>float()</code></td></tr>
+    <tr><td class="mono">IndexError</td><td>list position out of range</td><td>valid positions are <code>0 … len-1</code> (and <code>-1 … -len</code>)</td></tr>
+    <tr><td class="mono">KeyError</td><td>the dictionary has no such key</td><td><code>key in d</code>, or <code>d.get(key, default)</code></td></tr>
+    <tr><td class="mono">FileNotFoundError</td><td>no file at that path</td><td>check the path and the working folder</td></tr>
+    <tr><td class="mono">ValueError</td><td>right type, wrong value (<code>int("data")</code>, <code>sqrt(-7)</code>)</td><td>validate the value first</td></tr>
+  </table></div>
+  <div class="note plain"><div class="lbl">About the file error</div><p>On your own computer the message reads <code>[Errno 2] No such file or directory</code>. Here it says <code>[Errno 44]</code> because this page's Python runs inside the browser, which numbers that error differently. Same exception, same meaning.</p></div>
+  <h3>Reading an error message</h3>
+  <p>In a real script Python prints a <strong>traceback</strong>: the chain of calls that led to the error. Read it <strong>from the bottom up</strong>. The last line is the exception and its message. The lines above it say where it happened, then who called that, and so on up to your starting point.</p>
+  <div class="cell" data-label="extra — a full traceback, printed instead of crashing"><pre class="py">import sys, traceback
+
+def average(values):
+    return sum(values) / len(values)
+
+def report(data):
+    return f"mean = {average(data)}"
+
+try:
+    report([])
+except ZeroDivisionError:
+    traceback.print_exc(file=sys.stdout)</pre>
+  <pre class="o">Traceback (most recent call last):
+  File "&lt;cell&gt;", line 10, in &lt;module&gt;
+  File "&lt;cell&gt;", line 7, in report
+  File "&lt;cell&gt;", line 4, in average
+ZeroDivisionError: division by zero</pre></div>
+  <div class="note key"><div class="lbl">How to read it</div><p>Bottom line: <code>ZeroDivisionError: division by zero</code> — what happened. One step up: inside <code>average</code>, line 4 — where. Above that: <code>report</code> called <code>average</code>, and line 10 called <code>report</code> — how we got there. The fix belongs where the bad value came from: an empty list was passed in.</p></div>
+</section>
+
+<section class="section" id="s-logic">
+  <div class="sec-head"><span class="sec-num">4.4</span><h2>Logical errors</h2></div>
+  <p>A <strong>logical error</strong> is the sneaky one: the program runs, no error is raised, and the output is simply wrong. Python can't help, because as far as it can tell you asked for exactly what you got.</p>
+  <div class="cell" data-label="the comment says what was meant — the code does something else"><pre class="py">x = 3
+y = x / x + 1  # y = x / (x + 1)
+print(y)</pre>
+  <pre class="o">2.0</pre></div>
+  <p><code>/</code> is done before <code>+</code>, so this is <code>(3 / 3) + 1 = 2.0</code>, not <code>3 / 4 = 0.75</code>. Brackets say what you mean:</p>
+  <div class="cell" data-label="extra — fixed with brackets"><pre class="py">y = x / (x + 1)
+print(y)</pre>
+  <pre class="o">0.75</pre></div>
+  <p>A loop that never ends is another classic logical error. Here nothing ever changes <code>i</code>, so <code>i &lt; n</code> stays true forever. In Jupyter you have to press <em>Interrupt</em>, which stops it with a <code>KeyboardInterrupt</code>. (It's shown here as plain code, not a runnable cell, because it would freeze this page.)</p>
+  <pre class="static hl-py">s = 1
+i = 2
+n = 10
+while i &lt; n:
+    s += s * x / i</pre>
+  <div class="cell" data-label="extra — the missing line"><pre class="py">s = 1
+i = 2
+n = 10
+while i &lt; n:
+    s += s * x / i
+    i += 1          # without this line, i stays 2 forever
+print(s)</pre>
+  <pre class="o">55.0</pre></div>
+  <div class="note trap"><div class="lbl">The only defence is checking</div><p>Since nothing warns you, logical errors are found by <strong>checking results</strong>: try a value where you know the answer (x = 3 should give 0.75), print intermediate values, and write test cases (4.10).</p></div>
+</section>
+
+<section class="section" id="s-prevent">
+  <div class="sec-head"><span class="sec-num">4.5</span><h2>Preventing errors: plan first, then check your input</h2></div>
+  <p>Error handling starts before you write any code. <strong>Program with care:</strong> spend some time designing your solution first and decide</p>
+  <div class="grid">
+    <div class="obj"><div class="ty"><b>1</b> · functions</div><div class="bd"><p>Which functions you need, and what each one takes and returns.</p></div></div>
+    <div class="obj"><div class="ty"><b>2</b> · data structures</div><div class="bd"><p>Which ones you'll use: list, dict, set, tuple (chapter 1).</p></div></div>
+    <div class="obj"><div class="ty"><b>3</b> · algorithms</div><div class="bd"><p>Which steps solve the problem, and in what order they run.</p></div></div>
+    <div class="obj"><div class="ty"><b>4</b> · build order</div><div class="bd"><p>In which order you'll write the code, testing each piece as you go.</p></div></div>
+  </div>
+  <p>Then <strong>place controls in your code</strong>. The most important one is <strong>input sanitization</strong>: never trust a value that came from outside (a user, a file, a web form) until you've checked it. In the cells below, the yellow <em>typed input</em> box is what the user types when <code>input()</code> asks. Change it and run the cell again.</p>
+  <div class="cell" data-label="the list we'll index into"><pre class="py">lst = [1, 3, 6]
+lst</pre>
+  <pre class="o" data-out="expr">[1, 3, 6]</pre></div>
+  <div class="cell" data-input="-3" data-label="works for valid positions — try 5 or -4"><pre class="py"># problem if n &gt;= len(lst) or n &lt; -len(lst)
+n = int(input())
+print(lst[n])</pre>
+  <pre class="o">-3
+1</pre></div>
+  <div class="cell" data-input="5" data-label="input sanitization: check the index first"><pre class="py">n = int(input())
+if n &lt; len(lst) and n &gt;= -len(lst):
+    print(lst[n])
+else:
+    print("n is not valid index")</pre>
+  <pre class="o">5
+n is not valid index</pre></div>
+  <div class="cell" data-label="a dictionary of ages"><pre class="py">age = {'Han': 30, 'Leia': 20, 'luke': 20}</pre></div>
+  <div class="cell" data-input="Obi-Wan" data-label="a name that isn't there → KeyError"><pre class="py">name = input("Please enter the name ")
+print(age[name])</pre>
+  <pre class="o err">Please enter the name Obi-Wan
+KeyError: 'Obi-Wan'</pre></div>
+  <div class="cell" data-input="Obi-Wan" data-label="sanitized: check with in first"><pre class="py">name = input("Please enter the name: ")
+if name in age:
+    print(age[name])
+else:
+    print("The name does not exist")</pre>
+  <pre class="o">Please enter the name: Obi-Wan
+The name does not exist</pre></div>
+  <div class="cell" data-input="-7" data-label="a negative number → ValueError from sqrt"><pre class="py">from math import sqrt
+x = float(input())
+print(sqrt(x))</pre>
+  <pre class="o err">-7
+ValueError: math domain error</pre></div>
+  <div class="cell" data-input="-7" data-label="sanitized: check the sign first"><pre class="py">x = float(input())
+if x &gt;= 0:
+    print(sqrt(x))
+else:
+    print("Invalid number for sqrt operation")</pre>
+  <pre class="o">-7
+Invalid number for sqrt operation</pre></div>
+  <p>Sanitizing also means <em>cleaning</em> input, not just rejecting it. People type extra spaces and capitals. (Notice the dictionary even has <code>'luke'</code> in lower case.)</p>
+  <div class="cell" data-input="  Luke " data-label="extra — clean the input before you use it"><pre class="py">lookup = {k.lower(): v for k, v in age.items()}    # build once: lower-case keys
+name = input("Please enter the name: ").strip().lower()
+print(lookup.get(name, "The name does not exist"))</pre>
+  <pre class="o">Please enter the name:   Luke 
+20</pre></div>
+  <div class="note trap"><div class="lbl">Be careful with eval(input())</div><p><code>eval</code> runs whatever text it's given <strong>as Python code</strong>. That's handy for quick experiments (typing <code>3</code> gives the number 3), but a user could type any command at all. For numbers use <code>int(input())</code> or <code>float(input())</code>: they accept only numbers, and raise <code>ValueError</code> for anything else.</p></div>
+</section>
+
+<section class="section" id="s-try">
+  <div class="sec-head"><span class="sec-num">4.6</span><h2>Handling exceptions: <code>try</code> / <code>except</code></h2></div>
+  <p>Checking every input with <code>if … else</code> gets messy quickly: one check per possible problem, often nested. The alternative is to <strong>just try</strong> the risky code and say what to do if it fails. Put the code in a <code>try</code> block; if an exception is raised, Python jumps to the first <code>except</code> clause that matches it, and the program carries on instead of crashing.</p>
+  <div class="cell" data-input="2|Han|4" data-label="one try, one except per kind of problem — change the three inputs"><pre class="py">lst = [1, 3, 6]
+age = {'Han': 30, 'Leia': 20, 'luke': 20}
+
+try:
+    n = int(input())
+    print(lst[n])
+
+    name = input("Please enter the name ")
+    print(age[name])
+
+    x = float(input())
+    print(sqrt(x))
+    y = 1 / x
+
+except IndexError:
+    print("index not valid")
+except KeyError:
+    print("The name does not exsit")
+except ValueError:
+    print("Invalid value for sqrt operation")
+except ZeroDivisionError:
+    print("Cannot divide by zero")
+except:
+    print("Something happens!!!!!")</pre>
+  <pre class="o">2
+6
+Please enter the name Han
+30
+4
+2.0</pre></div>
+  <p>Try these inputs in the three boxes and predict the output first:</p>
+  <div class="table-wrap"><table class="t">
+    <tr><th>typed input</th><th>what happens</th></tr>
+    <tr><td class="mono">7 · Han · 4</td><td><code>lst[7]</code> raises <code>IndexError</code>. The rest of the <code>try</code> is skipped, so the name is never even asked for.</td></tr>
+    <tr><td class="mono">0 · Rey · 4</td><td>prints 1, then <code>age['Rey']</code> raises <code>KeyError</code>.</td></tr>
+    <tr><td class="mono">0 · Leia · 0</td><td><code>sqrt(0)</code> is fine (0.0), then <code>1 / 0</code> raises <code>ZeroDivisionError</code>.</td></tr>
+    <tr><td class="mono">two · Han · 4</td><td><code>int("two")</code> raises <code>ValueError</code>, and the message says <em>sqrt</em>! One <code>except ValueError</code> catches <em>every</em> ValueError in the block, wherever it came from.</td></tr>
+  </table></div>
+  <div class="note trap"><div class="lbl">Avoid the bare except:</div><p>A bare <code>except:</code> catches <em>everything</em>, including a misspelled variable name (<code>NameError</code>) and even pressing <em>Interrupt</em> (<code>KeyboardInterrupt</code>). Real bugs get hidden behind "Something happens!!!!!". Catch the exceptions you expect; if you need a catch-all, use <code>except Exception as e:</code> and print <code>e</code> so you can see what happened.</p></div>
+  <div class="cell" data-label="extra — catch several kinds at once, and look at the exception with as"><pre class="py">for text in ["4", "zero", "0"]:
+    try:
+        value = 10 / int(text)
+    except (ValueError, ZeroDivisionError) as e:
+        print(f"{text!r}: {type(e).__name__}: {e}")
+    else:
+        print(f"{text!r}: {value}")</pre>
+  <pre class="o">'4': 2.5
+'zero': ValueError: invalid literal for int() with base 10: 'zero'
+'0': ZeroDivisionError: division by zero</pre></div>
+  <h3>Which <code>except</code> catches it? Exceptions are a family tree</h3>
+  <p>Exceptions are classes, and they inherit from each other (chapter 2). An <code>except</code> clause catches its own class <strong>and every class below it</strong>. <code>except LookupError</code> catches both <code>IndexError</code> and <code>KeyError</code>. <code>except Exception</code> catches almost everything. Python checks the clauses <strong>top to bottom</strong> and uses the first match, so order matters.</p>
+  <div class="lab" id="lab-hier">
+    <div class="lab-head"><span class="badge">see it</span><span class="title">Raise an exception, watch which handler catches it</span></div>
+    <div class="lab-body">
+      <div class="row small"><span class="muted">raise</span><span id="hr-ex"></span></div>
+      <div class="row small"><span class="muted">handler order</span><span class="seg"><button class="btn on" data-order="good">specific first</button><button class="btn" data-order="bad">general first</button></span></div>
+      <div class="tree" id="hr-tree"></div>
+      <div class="handlers" id="hr-handlers"></div>
+      <div class="explain" id="hr-exp"></div>
+    </div>
+  </div>
+  <div class="note key"><div class="lbl">Ask forgiveness or permission?</div><p>4.5 checked first and then acted ("look before you leap"). This section acts first and handles the failure ("easier to ask forgiveness than permission"). Python code often prefers <code>try</code> / <code>except</code>: it keeps the normal path readable instead of burying it in nested <code>if … else</code> checks, and it also covers problems you didn't think to check for.</p></div>
+</section>
+
+<section class="section" id="s-raise">
+  <div class="sec-head"><span class="sec-num">4.7</span><h2>Raising your own exceptions</h2></div>
+  <p>Your code can raise exceptions too, with <code>raise</code>. That's how you <strong>write verification code</strong>: check a value, and if it's not acceptable, stop with a clear message instead of carrying on with nonsense. You can raise a built-in exception, or create your own by making a class that <strong>inherits from <code>Exception</code></strong>. The class needs no body, so <code>pass</code> is enough.</p>
+  <div class="cell" data-label="a custom exception, and a function that raises it"><pre class="py">class NegativeAgeError(Exception):
+    pass
+
+def validate_age(a):
+    if a &lt; 0:
+        raise NegativeAgeError("Age cannot be negative")
+    print(f'Age:{a}')</pre></div>
+  <div class="cell" data-label="catch it like any other exception"><pre class="py">try:
+    validate_age(-5)
+except NegativeAgeError as e:
+    print(e)</pre>
+  <pre class="o">Age cannot be negative</pre></div>
+  <div class="cell" data-label="extra — a valid age goes straight through"><pre class="py">validate_age(30)</pre>
+  <pre class="o">Age:30</pre></div>
+  <div class="cell" data-label="extra — raising a built-in exception with a helpful message"><pre class="py">def mean(values):
+    if not values:
+        raise ValueError("mean() needs at least one value")
+    return sum(values) / len(values)
+
+print(mean([2, 4, 9]))
+mean([])</pre>
+  <pre class="o err">5.0
+ValueError: mean() needs at least one value</pre></div>
+  <div class="note plain"><div class="lbl">Why bother with a custom class?</div><p>A name like <code>NegativeAgeError</code> says exactly what went wrong, and code that calls yours can catch <em>that</em> problem specifically, without accidentally catching unrelated ones. Compare the message <code>Age cannot be negative</code> with what you'd get otherwise: probably a confusing error several steps later.</p></div>
+</section>
+
+<section class="section" id="s-finally">
+  <div class="sec-head"><span class="sec-num">4.8</span><h2>The full form: <code>try</code> / <code>except</code> / <code>else</code> / <code>finally</code></h2></div>
+  <p>Two more optional parts complete the statement. <code>else</code> runs only if the <code>try</code> block raised <strong>nothing</strong>. <code>finally</code> runs <strong>always</strong>: after success, after a handled exception, and even when an unhandled exception is on its way out.</p>
+  <div class="cell" data-label="all four parts"><pre class="py">try:
+    result = 10 / 0
+except ZeroDivisionError:
+    print("Cannot divide by zero!")
+else:
+    print("Division Success")
+finally:
+    print("Final statement")</pre>
+  <pre class="o">Cannot divide by zero!
+Final statement</pre></div>
+  <div class="lab" id="lab-flow">
+    <div class="lab-head"><span class="badge">see it</span><span class="title">Which blocks run? Pick a value for b</span></div>
+    <div class="lab-body">
+      <div class="row small"><span class="muted">a = 10, b =</span><span class="seg" id="fl-b"><button class="btn on" data-b="2">2</button><button class="btn" data-b="0">0</button><button class="btn" data-b="str">"2"</button></span></div>
+      <div class="codeview" id="fl-code"></div>
+      <div class="flow-out" id="fl-out"></div>
+      <div class="explain" id="fl-exp"></div>
+    </div>
+  </div>
+  <p>The classic use of <code>finally</code> is cleaning up: closing a file or a database connection however the code above ended.</p>
+  <div class="cell" data-label="extra — finally closes the file even though writing failed"><pre class="py">f = open("notes.txt", "w")
+try:
+    f.write("first line\n")
+    f.write(10)            # TypeError: write() needs text, not a number
+except TypeError as e:
+    print("problem:", e)
+finally:
+    f.close()
+    print("file closed?", f.closed)</pre>
+  <pre class="o">problem: write() argument must be str, not int
+file closed? True</pre></div>
+  <div class="note ok"><div class="lbl">The shortcut you'll see everywhere</div><p><code>with open("notes.txt", "w") as f:</code> does the <code>try</code> / <code>finally</code> / <code>close()</code> for you: the file is closed when the block ends, whatever happens inside it.</p></div>
+</section>
+
+<section class="section" id="s-debug">
+  <div class="sec-head"><span class="sec-num">4.9</span><h2>Debugging: finding the bug</h2></div>
+  <p><strong>Debugging</strong> is the process of finding and fixing errors in a program. Three techniques, from simplest to most powerful:</p>
+  <div class="grid">
+    <div class="obj"><div class="ty"><b>1</b> · print statements</div><div class="bd"><p>Print the values of variables at different points to see where they stop being what you expect.</p></div></div>
+    <div class="obj"><div class="ty"><b>2</b> · a debugger</div><div class="bd"><p>The Python Debugger (<code>pdb</code>) pauses the program so you can step through it line by line and inspect every variable.</p></div></div>
+    <div class="obj"><div class="ty"><b>3</b> · error messages</div><div class="bd"><p>Python's messages name the exception, the line and the chain of calls (4.3). Read them before anything else.</p></div></div>
+  </div>
+  <h3>1 · Print debugging</h3>
+  <p>Here's a bug worth chasing. A program reads two numbers with <code>input()</code>, adds them, and prints <code>42</code> for 4 + 2. A print inside the function shows why:</p>
+  <div class="cell" data-label="extra — print the values AND their types"><pre class="py">def add(a, b):
+    print(f"DEBUG add: a={a!r} ({type(a).__name__}), b={b!r} ({type(b).__name__})")
+    return a + b
+
+x, y = "4", "2"          # what input() gives you: text, not numbers
+print(add(x, y))</pre>
+  <pre class="o">DEBUG add: a='4' (str), b='2' (str)
+42</pre></div>
+  <p><code>input()</code> always returns a <strong>string</strong>, and <code>+</code> on strings glues them together: <code>"4" + "2"</code> is <code>"42"</code>. The fix is to convert: <code>int(input())</code>.</p>
+  <h3>2 · The Python debugger, pdb</h3>
+  <p>Put <code>breakpoint()</code> (or the older <code>import pdb; pdb.set_trace()</code>) in your code. When Python reaches it, the program pauses and you get a <code>(Pdb)</code> prompt (<code>ipdb&gt;</code> in Jupyter) where you type commands. Here's the same bug being found with the debugger:</p>
+  <pre class="static hl-py">import pdb
+
+def add(a, b):
+    result = a + b
+    return result
+pdb.set_trace()
+x = input("Enter first number ")
+y = input("Enter second number ")
+breakpoint()
+summ = add(x, y)
+breakpoint()
+print(summ)</pre>
+  <pre class="static term">ipdb&gt; <span class="cmd">continue</span>
+Enter first number 4
+Enter second number 2
+&gt; &lt;cell&gt;(7)&lt;module&gt;()
+----&gt; 7 breakpoint()
+      8 summ = add(x, y)
+
+ipdb&gt; <span class="cmd">whatis x</span>
+&lt;class 'str'&gt;
+ipdb&gt; <span class="cmd">continue</span>
+&gt; &lt;cell&gt;(9)&lt;module&gt;()
+----&gt; 9 breakpoint()
+     10 print(summ)
+
+ipdb&gt; <span class="cmd">whatis summ</span>
+&lt;class 'str'&gt;
+ipdb&gt; <span class="cmd">continue</span>
+42</pre>
+  <p><code>whatis x</code> shows <code>&lt;class 'str'&gt;</code>: found it. With <code>eval(input())</code> (or better, <code>int(input())</code>) the numbers are numbers, and inspecting them with <code>p</code> (print) and <code>display</code> shows the right answer:</p>
+  <pre class="static term">ipdb&gt; <span class="cmd">p x</span>
+3
+ipdb&gt; <span class="cmd">p y</span>
+6
+ipdb&gt; <span class="cmd">continue</span>
+ipdb&gt; <span class="cmd">p summ</span>
+9
+ipdb&gt; <span class="cmd">display summ</span>
+display summ: 9
+ipdb&gt; <span class="cmd">continue</span>
+9</pre>
+  <div class="note plain"><div class="lbl">Why isn't this a runnable cell?</div><p>The debugger needs a terminal to type into, which a web page doesn't have. Run it in Jupyter, in a terminal (<code>python my_script.py</code>), or use the visual debugger in VS Code or PyCharm: click left of a line number to set a breakpoint, then step with buttons instead of commands. The lab below lets you practise the commands here.</p></div>
+  <div class="lab" id="lab-pdb">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Drive the debugger: find out why 4 + 2 gives 42</span></div>
+    <div class="lab-body">
+      <div class="row small"><span class="muted">line 5 reads</span><span class="seg" id="pd-mode"><button class="btn on" data-m="str">input(…)</button><button class="btn" data-m="int">int(input(…))</button></span><span class="muted">typed:</span><input class="txt" id="pd-x" value="4" size="4" aria-label="first number"><input class="txt" id="pd-y" value="2" size="4" aria-label="second number"><button class="btn" id="pd-restart">↺ restart</button></div>
+      <div class="codeview" id="pd-code"></div>
+      <div class="row small" id="pd-btns"></div>
+      <div class="console" id="pd-con" aria-live="polite"></div>
+      <div class="row small"><span class="muted">(Pdb)</span><input class="txt" id="pd-cmd" placeholder="type a command, e.g. p x" style="flex:1;min-width:10rem" aria-label="debugger command"><button class="btn primary" id="pd-go">enter</button></div>
+    </div>
+  </div>
+  <div class="table-wrap"><table class="t">
+    <tr><th>command</th><th>does</th></tr>
+    <tr><td class="mono">n (next)</td><td>run the current line, stop at the next one in the same function</td></tr>
+    <tr><td class="mono">s (step)</td><td>like <code>n</code>, but goes <em>into</em> a function call</td></tr>
+    <tr><td class="mono">c (continue)</td><td>run until the next breakpoint, or the end</td></tr>
+    <tr><td class="mono">p expr</td><td>print the value of a variable or expression</td></tr>
+    <tr><td class="mono">whatis expr</td><td>print its type</td></tr>
+    <tr><td class="mono">display expr</td><td>show the value now, and again every time it changes</td></tr>
+    <tr><td class="mono">l (list)</td><td>show the code around the current line</td></tr>
+    <tr><td class="mono">b 12</td><td>set a breakpoint at line 12</td></tr>
+    <tr><td class="mono">q (quit)</td><td>stop debugging (and the program)</td></tr>
+  </table></div>
+</section>
+
+<section class="section" id="s-test">
+  <div class="sec-head"><span class="sec-num">4.10</span><h2>Write test cases</h2></div>
+  <p>Test cases are how you catch the logical errors that no exception will ever report. The recipe: <strong>create a set of inputs</strong> whose correct answers you know, <strong>run your program for each one</strong>, and <strong>collect the outputs</strong> to compare. Include the awkward cases: zero, negatives, empty lists, the first and last positions.</p>
+  <div class="cell" data-label="extra — a small table of test cases"><pre class="py">def ratio(x):
+    return x / (x + 1)
+
+tests = [(3, 0.75), (1, 0.5), (0, 0.0), (-3, 1.5)]
+for value, expected in tests:
+    got = ratio(value)
+    status = "ok  " if abs(got - expected) &lt; 1e-9 else "FAIL"
+    print(f"{status} ratio({value}) = {got}   expected {expected}")</pre>
+  <pre class="o">ok   ratio(3) = 0.75   expected 0.75
+ok   ratio(1) = 0.5   expected 0.5
+ok   ratio(0) = 0.0   expected 0.0
+ok   ratio(-3) = 1.5   expected 1.5</pre></div>
+  <p><code>assert</code> is the one-line version: it does nothing when the condition is true, and raises <code>AssertionError</code> (with your message) when it's false.</p>
+  <div class="cell" data-label="extra — assert"><pre class="py">assert ratio(3) == 0.75
+assert ratio(1) == 0.5, "ratio(1) should be one half"
+print("all asserts passed")
+assert ratio(0) == 1, "ratio(0) should be 1"    # oops: the expectation is wrong, not ratio</pre>
+  <pre class="o err">all asserts passed
+AssertionError: ratio(0) should be 1</pre></div>
+  <div class="lab" id="lab-test">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Test bench: run the tests, fix the function, run them again</span></div>
+    <div class="lab-body">
+      <p class="hint">The function is meant to return x divided by (x + 1). Run the tests on the buggy version, then fix it in the box and run them again. It runs in real Python.</p>
+      <textarea class="code" id="tb-code" rows="4" spellcheck="false" aria-label="function under test"></textarea>
+      <div class="row"><button class="btn primary" id="tb-run">▶ run the tests</button><button class="btn" id="tb-fix">show the fix</button><button class="btn" id="tb-reset">↺ buggy version</button></div>
+      <div class="table-wrap" style="margin:.5rem 0"><table class="tests" id="tb-table"></table></div>
+      <div class="explain" id="tb-exp"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-quiz">
+  <div class="sec-head"><span class="sec-num">✓</span><h2>Check yourself</h2></div>
+  <div class="quiz" data-id="l4">
+    <div class="quiz-top"><h3>Chapter 4 quiz</h3><span class="quiz-score"></span></div>
+    <div class="q" data-a="2"><div class="q-text">A function returns the average of a list, but gives 4.5 where the right answer is 4.0. No error is shown. What kind of error is it?</div>
+      <div class="q-opts"><button class="q-opt">Syntax error</button><button class="q-opt">Runtime error</button><button class="q-opt">Logical error</button><button class="q-opt">Not an error</button></div>
+      <div class="q-fb">It runs and raises nothing, but the result is wrong: a logical error. Only checking against a known answer (a test case) finds it.</div></div>
+    <div class="q" data-a="1"><div class="q-text">A cell's first line is <code>print("start")</code> and its second line is missing a closing bracket. What's printed?</div>
+      <div class="q-opts"><button class="q-opt"><code>start</code>, then the SyntaxError</button><button class="q-opt">Only the SyntaxError</button><button class="q-opt">Nothing at all</button><button class="q-opt"><code>start</code> and no error</button></div>
+      <div class="q-fb">Syntax errors are found while the code is read, before any line runs. A <em>runtime</em> error, by contrast, lets the lines before it run.</div></div>
+    <div class="q" data-a="3"><div class="q-text"><code>person = {'name': 'Ahmed'}</code>. What does <code>person['Name']</code> raise?</div>
+      <div class="q-opts"><button class="q-opt">NameError</button><button class="q-opt">IndexError</button><button class="q-opt">ValueError</button><button class="q-opt">KeyError</button></div>
+      <div class="q-fb">Keys are case-sensitive, and <code>'Name'</code> isn't a key. Use <code>'name' in person</code> or <code>person.get('Name')</code> to avoid the crash.</div></div>
+    <div class="q" data-a="0"><div class="q-text">You type <code>4</code> and <code>2</code> into two <code>input()</code> calls and add the results. What do you get?</div>
+      <div class="q-opts"><button class="q-opt"><code>'42'</code></button><button class="q-opt"><code>6</code></button><button class="q-opt">TypeError</button><button class="q-opt"><code>'6'</code></button></div>
+      <div class="q-fb"><code>input()</code> always returns text, and <code>+</code> joins strings. Convert with <code>int(input())</code>.</div></div>
+    <div class="q" data-a="2"><div class="q-text">In <code>try</code> / <code>except</code> / <code>else</code> / <code>finally</code>, when does <code>else</code> run?</div>
+      <div class="q-opts"><button class="q-opt">Always</button><button class="q-opt">Only when an exception was caught</button><button class="q-opt">Only when the try block raised nothing</button><button class="q-opt">Only when an exception was not caught</button></div>
+      <div class="q-fb"><code>else</code> = "the try succeeded". <code>finally</code> is the one that always runs.</div></div>
+    <div class="q" data-a="1"><div class="q-text">The handlers are <code>except Exception:</code> first, then <code>except KeyError:</code>. A KeyError is raised. Which runs?</div>
+      <div class="q-opts"><button class="q-opt"><code>except KeyError</code>, the more specific one</button><button class="q-opt"><code>except Exception</code>, because it comes first and KeyError is a kind of Exception</button><button class="q-opt">Both</button><button class="q-opt">Neither</button></div>
+      <div class="q-fb">Python takes the first matching clause from the top. Put specific exceptions first and general ones last.</div></div>
+    <div class="q" data-a="3"><div class="q-text">How do you create your own exception type?</div>
+      <div class="q-opts"><button class="q-opt"><code>def MyError(): raise</code></button><button class="q-opt"><code>MyError = Exception</code></button><button class="q-opt"><code>raise "MyError"</code></button><button class="q-opt"><code>class MyError(Exception): pass</code></button></div>
+      <div class="q-fb">A class that inherits from <code>Exception</code>. Then <code>raise MyError("message")</code> and <code>except MyError as e</code>.</div></div>
+    <div class="q" data-a="0"><div class="q-text">In the debugger, what's the difference between <code>n</code> and <code>s</code>?</div>
+      <div class="q-opts"><button class="q-opt"><code>s</code> goes into a function call; <code>n</code> runs the call and stops at the next line</button><button class="q-opt">They're the same</button><button class="q-opt"><code>n</code> prints a variable, <code>s</code> sets a breakpoint</button><button class="q-opt"><code>s</code> stops the program</button></div>
+      <div class="q-fb">next = step over, step = step into. <code>c</code> continues to the next breakpoint.</div></div>
+    <div class="q" data-a="2"><div class="q-text">Why should you avoid a bare <code>except:</code>?</div>
+      <div class="q-opts"><button class="q-opt">It's a syntax error</button><button class="q-opt">It only catches built-in exceptions</button><button class="q-opt">It catches everything, so real bugs (even a typo) are silently hidden</button><button class="q-opt">It makes the program slower</button></div>
+      <div class="q-fb">Catch what you expect. For a catch-all, <code>except Exception as e:</code> and print <code>e</code>.</div></div>
+    <div class="q" data-a="1"><div class="q-text">Which input is <em>most</em> worth including in tests for <code>average(values)</code>?</div>
+      <div class="q-opts"><button class="q-opt"><code>[1, 2, 3]</code> again with different numbers</button><button class="q-opt">An empty list <code>[]</code></button><button class="q-opt">A very long list of the same number</button><button class="q-opt">None needed if it runs once</button></div>
+      <div class="q-fb">Edge cases find bugs: <code>[]</code> means dividing by zero. Decide what should happen (raise a clear ValueError?) and test for it.</div></div>
+    <div class="row"><button class="btn quiz-reset">↺ try again</button></div>
+  </div>
+</section>
+
+<section class="section" id="s-sum">
+  <div class="sec-head"><span class="sec-num">★</span><h2>Summary</h2></div>
+  <div class="summary"><ul>
+    <li>Three kinds of error: <strong>syntax</strong> (bad grammar, nothing runs), <strong>runtime</strong> (an exception at one line, the lines before it ran), <strong>logical</strong> (no error, wrong answer).</li>
+    <li>Everyday exceptions: <code>NameError</code>, <code>ZeroDivisionError</code>, <code>TypeError</code>, <code>IndexError</code>, <code>KeyError</code>, <code>FileNotFoundError</code>, <code>ValueError</code>. Read tracebacks bottom-up.</li>
+    <li>Prevent: plan first (functions, data structures, algorithms, order), then <strong>sanitize input</strong>: check it and clean it. <code>input()</code> returns a string.</li>
+    <li>Handle: <code>try</code> the risky code, <code>except SpecificError as e</code> what you expect (specific first), <code>else</code> on success, <code>finally</code> always. Avoid bare <code>except:</code>.</li>
+    <li>Verify: <code>raise</code> an exception when a value is unacceptable; make your own with <code>class MyError(Exception): pass</code>.</li>
+    <li>Debug: print values (and types), use <code>breakpoint()</code> and pdb (<code>n</code>, <code>s</code>, <code>c</code>, <code>p</code>, <code>whatis</code>), read error messages.</li>
+    <li>Test: inputs with known answers, including edge cases; <code>assert</code> for quick checks.</li>
+  </ul></div>
+</section>
+
+<div id="lec-nav"></div>
+</main>
+<aside class="toc"></aside>
+</div>
+
+<script>
+document.addEventListener('ds:ready', () => {
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = window.DS_ESC, HL = window.DS_HL, K = window.DS_KERNEL;
+  const hl = s => HL ? HL(s) : esc(s);
+  const codeview = (el, lines) => { el.innerHTML = lines.map((l, i) => `<span class="ln" data-n="${i + 1}">${l ? hl(l) : ' '}</span>`).join(''); return $$('#' + el.id + ' .ln'); };
+
+  /* ---------- which kind of error? ---------- */
+  (function () {
+    const Q = [
+      ['if total > 100\n    print("big")', 0, 'The <code>if</code> line is missing its colon: <em>expected \':\'</em>.'],
+      ['prices = [10, 20, 30]\nprint(prices[3])', 1, 'Valid code, but position 3 doesn\'t exist in a 3-item list: <code>IndexError</code> while running.'],
+      ['area = 3.14 * r * 2      # area of a circle', 2, 'It runs, but the area is π r², not π r × 2. Wrong answer, no error.'],
+      ['ages = {"Han": 30}\nprint(ages["han"])', 1, 'Keys are case-sensitive: <code>KeyError: \'han\'</code> at run time.'],
+      ['print("Total:", total', 0, 'The bracket is never closed: <em>\'(\' was never closed</em>.'],
+      ['for i in range(1, 10):   # meant 1 to 10\n    total += i', 2, '<code>range(1, 10)</code> stops at 9, so 10 is never added. An off-by-one error: it runs, the total is just wrong.'],
+      ['count = int("seven")', 1, '<code>int()</code> only accepts digits: <code>ValueError</code> while running.'],
+      ['while x = 4:\n    x += 1', 0, '<code>=</code> assigns; a condition needs <code>==</code>. Python refuses to read it.'],
+      ['mean = sum(xs) / len(xs) + 1   # meant: average', 2, 'The <code>+ 1</code> makes every average one too big. No error is ever raised.']
+    ];
+    const KIND = ['syntax', 'runtime', 'logical'];
+    let right = 0, done = 0;
+    function draw() {
+      right = done = 0;
+      $('#kd-list').innerHTML = Q.map((q, i) => `<div class="sort-q" data-i="${i}"><pre>${hl(q[0])}</pre><div class="seg">${KIND.map((k, j) => `<button class="btn" data-j="${j}">${k}</button>`).join('')}</div><div class="fb"></div></div>`).join('');
+      $$('#kd-list .sort-q').forEach(row => {
+        const q = Q[+row.dataset.i];
+        const btns = Array.from(row.querySelectorAll('.btn'));
+        btns.forEach(b => b.addEventListener('click', () => {
+          if (row.classList.contains('done')) return;
+          const j = +b.dataset.j; row.classList.add('done'); done++;
+          btns[q[1]].classList.add('right');
+          if (j === q[1]) right++; else b.classList.add('wrong');
+          row.querySelector('.fb').innerHTML = (j === q[1] ? '<b style="color:var(--green)">Right — ' : '<b style="color:var(--coral)">It\'s ') + KIND[q[1]] + '.</b> ' + q[2];
+          score();
+        }));
+      });
+      score();
+    }
+    const score = () => { $('#kd-score').textContent = `${right} / ${done}` + (done === Q.length ? (right === Q.length ? '  ✓ all right' : '  done') : ''); };
+    $('#kd-reset').addEventListener('click', draw);
+    draw();
+  })();
+
+  /* ---------- exception family tree ---------- */
+  (function () {
+    const TREE = [
+      ['BaseException', null], ['KeyboardInterrupt', 'BaseException'], ['Exception', 'BaseException'],
+      ['ArithmeticError', 'Exception'], ['ZeroDivisionError', 'ArithmeticError'],
+      ['LookupError', 'Exception'], ['IndexError', 'LookupError'], ['KeyError', 'LookupError'],
+      ['ValueError', 'Exception'], ['TypeError', 'Exception'], ['NameError', 'Exception'],
+      ['OSError', 'Exception'], ['FileNotFoundError', 'OSError'], ['NegativeAgeError', 'Exception']
+    ];
+    const parent = Object.fromEntries(TREE);
+    const depth = n => parent[n] ? 1 + depth(parent[n]) : 0;
+    const chain = n => n ? [n].concat(chain(parent[n])) : [];
+    const ORDERS = {
+      good: ['IndexError', 'KeyError', 'ZeroDivisionError', 'LookupError', 'Exception', ''],
+      bad: ['Exception', 'IndexError', 'KeyError', 'ZeroDivisionError', 'LookupError', '']
+    };
+    const RAISE = ['IndexError', 'KeyError', 'ZeroDivisionError', 'ValueError', 'FileNotFoundError', 'NegativeAgeError', 'KeyboardInterrupt'];
+    let ex = 'KeyError', order = 'good';
+    $('#hr-ex').innerHTML = '<span class="seg">' + RAISE.map(r => `<button class="btn" data-ex="${r}">${r}</button>`).join('') + '</span>';
+    $('#hr-ex .seg').style.flexWrap = 'wrap';
+    function draw() {
+      $$('#hr-ex .btn').forEach(b => b.classList.toggle('on', b.dataset.ex === ex));
+      $$('#lab-hier [data-order]').forEach(b => b.classList.toggle('on', b.dataset.order === order));
+      const up = chain(ex);
+      const hs = ORDERS[order];
+      const catcher = hs.findIndex(h => h === '' || up.includes(h));
+      $('#hr-tree').innerHTML = TREE.map(([n]) => `<div>${'    '.repeat(depth(n))}${depth(n) ? '└ ' : ''}<span class="${n === ex ? 'hit' : up.includes(n) ? 'on' : ''}">${n}</span>${n === 'NegativeAgeError' ? '   <span style="color:var(--muted)"># yours, 4.7</span>' : ''}</div>`).join('');
+      $('#hr-handlers').innerHTML = hs.map((h, i) => {
+        const dead = order === 'bad' && i > 0 && h !== '';
+        return `<div class="${i === catcher ? 'catch' : dead ? 'dead' : ''}">${h ? 'except ' + h + ':' : 'except:   # bare'}${i === catcher ? '   ← caught here' : dead ? '   (never reached for these)' : ''}</div>`;
+      }).join('');
+      const h = hs[catcher];
+      let msg = `<b>${ex}</b>'s family line: ${up.join(' → ')}. `;
+      if (h === '') msg += ex === 'KeyboardInterrupt' ? 'It isn\'t an <code>Exception</code> (it inherits straight from <code>BaseException</code>), so only the bare <code>except:</code> catches it — that\'s why a bare except can stop you interrupting a stuck program.' : 'No named handler matches, so the bare <code>except:</code> catches it.';
+      else if (h === ex) msg += `<code>except ${h}</code> matches it exactly.`;
+      else msg += `<code>except ${h}</code> matches because ${ex} is a kind of ${h}.`;
+      if (order === 'bad') msg += ' With <code>except Exception</code> on top, every ordinary exception stops there: the specific handlers below it can never run. Specific first, general last.';
+      $('#hr-exp').innerHTML = msg;
+    }
+    $$('#hr-ex .btn').forEach(b => b.addEventListener('click', () => { ex = b.dataset.ex; draw(); }));
+    $$('#lab-hier [data-order]').forEach(b => b.addEventListener('click', () => { order = b.dataset.order; draw(); }));
+    draw();
+  })();
+
+  /* ---------- try / except / else / finally flow ---------- */
+  (function () {
+    const L = ['try:', '    result = a / b', 'except ZeroDivisionError:', '    print("Cannot divide by zero!")', 'else:', '    print("Division Success")', 'finally:', '    print("Final statement")', 'print("after the block")'];
+    const CASE = {
+      '2': { ran: [1, 2, 5, 6, 7, 8, 9], boom: 0, out: 'Division Success\nFinal statement\nafter the block', exp: '<b>No exception.</b> <code>10 / 2</code> works, so the <code>except</code> clause is skipped and <code>else</code> runs. <code>finally</code> runs too, then the program carries on.' },
+      '0': { ran: [1, 2, 3, 4, 7, 8, 9], boom: 2, out: 'Cannot divide by zero!\nFinal statement\nafter the block', exp: '<b>A handled exception.</b> Line 2 raises <code>ZeroDivisionError</code>; the rest of the <code>try</code> is abandoned and the matching <code>except</code> runs. <code>else</code> is skipped (something went wrong). <code>finally</code> runs, and the program carries on normally.' },
+      'str': { ran: [1, 2, 7, 8], boom: 2, out: 'Final statement\n<span class="e">TypeError: unsupported operand type(s) for /: \'int\' and \'str\'</span>', exp: '<b>An unhandled exception.</b> Dividing by the text <code>"2"</code> raises <code>TypeError</code>, which no <code>except</code> matches. <code>finally</code> <em>still</em> runs on the way out — then the error crashes the program, so line 9 never runs.' }
+    };
+    const lns = codeview($('#fl-code'), L);
+    function draw(b) {
+      $$('#fl-b .btn').forEach(x => x.classList.toggle('on', x.dataset.b === b));
+      const c = CASE[b];
+      lns.forEach((ln, i) => { ln.className = 'ln ' + (c.boom === i + 1 ? 'boom' : c.ran.includes(i + 1) ? 'ran' : 'skip'); });
+      $('#fl-out').innerHTML = c.out;
+      $('#fl-exp').innerHTML = c.exp + ' <span class="muted">Green lines ran, faded lines were skipped, red is where the exception was raised.</span>';
+    }
+    $$('#fl-b .btn').forEach(x => x.addEventListener('click', () => draw(x.dataset.b)));
+    draw('2');
+  })();
+
+  /* ---------- pdb practice ---------- */
+  (function () {
+    const code = m => ['def add(a, b):', '    result = a + b', '    return result', '', m === 'int' ? 'x = int(input("Enter first number "))' : 'x = input("Enter first number ")', m === 'int' ? 'y = int(input("Enter second number "))' : 'y = input("Enter second number ")', 'breakpoint()', 'summ = add(x, y)', 'print(summ)'];
+    let mode = 'str', pos, frame, vars, loc, ended, lns;
+    const con = $('#pd-con');
+    const say = (html, cls) => { con.insertAdjacentHTML('beforeend', `<div class="${cls || ''}">${html}</div>`); con.scrollTop = con.scrollHeight; };
+    const rep = v => typeof v === 'string' ? `'${esc(v)}'` : String(v);
+    const typ = v => typeof v === 'string' ? "&lt;class 'str'&gt;" : (Number.isInteger(v) ? "&lt;class 'int'&gt;" : "&lt;class 'float'&gt;");
+    const where = () => { const fn = frame === 'add' ? 'add' : '&lt;module&gt;'; say(`&gt; my_script.py(${pos})${fn}()\n-&gt; ${esc(code(mode)[pos - 1].trim())}`, 'dim'); };
+    function mark() { lns.forEach((l, i) => { l.classList.toggle('cur', !ended && i + 1 === pos); }); }
+    function start() {
+      mode = $$('#pd-mode .btn').find(b => b.classList.contains('on')).dataset.m;
+      lns = codeview($('#pd-code'), code(mode));
+      con.innerHTML = ''; ended = false; frame = 'mod'; loc = {};
+      const tx = $('#pd-x').value, ty = $('#pd-y').value;
+      say(`$ python my_script.py\nEnter first number ${esc(tx)}\nEnter second number ${esc(ty)}`);
+      if (mode === 'int') {
+        const bad = [tx, ty].find(t => !/^\s*[-+]?\d+\s*$/.test(t));
+        if (bad !== undefined) { say(`ValueError: invalid literal for int() with base 10: '${esc(bad)}'`, 'cmd'); say('The program crashed before reaching breakpoint(): int() only accepts whole numbers. Fix the typed values and restart.', 'dim'); ended = true; pos = 5; mark(); return; }
+        vars = { x: parseInt(tx, 10), y: parseInt(ty, 10) };
+      } else vars = { x: tx, y: ty };
+      pos = 8; where(); mark();
+      say('Paused at the line after breakpoint(). Try  whatis x  then  s  to step into add().', 'dim');
+    }
+    const sum = (a, b) => typeof a === 'string' ? a + b : a + b;
+    function step(into) {
+      if (ended) { say('The program has finished. Press restart.', 'dim'); return; }
+      if (frame === 'mod' && pos === 8) {
+        if (into) { frame = 'add'; loc = { a: vars.x, b: vars.y }; pos = 2; say('--Call--', 'dim'); where(); }
+        else { vars.summ = sum(vars.x, vars.y); pos = 9; where(); }
+      } else if (frame === 'add' && pos === 2) { loc.result = sum(loc.a, loc.b); pos = 3; where(); }
+      else if (frame === 'add' && pos === 3) { say(`--Return--\n&gt; my_script.py(3)add()-&gt;${rep(loc.result)}\n-&gt; return result`, 'dim'); pos = 'ret'; }
+      else if (pos === 'ret') { vars.summ = loc.result; frame = 'mod'; loc = {}; pos = 9; where(); }
+      else if (pos === 9) { finish(); return; }
+      mark();
+    }
+    function finish() { if (!('summ' in vars)) vars.summ = sum(vars.x, vars.y); say(esc(String(vars.summ))); say(typeof vars.summ === 'string' ? 'Program finished: it printed 42 because x and y are strings. Switch line 5 to int(input(…)) and restart.' : 'Program finished with the right answer.', 'dim'); ended = true; mark(); }
+    function lookup(name) {
+      if (frame === 'add' && name in loc) return { v: loc[name] };
+      if (name in vars) return { v: vars[name] };
+      if (name === 'add') return { raw: '&lt;function add at 0x7f3a2c1e8d60&gt;', t: "&lt;class 'function'&gt;" };
+      return null;
+    }
+    function cmd(text) {
+      const t = text.trim(); if (!t) return;
+      say(`(Pdb) ${esc(t)}`, 'cmd');
+      let m;
+      if (/^(n|next)$/.test(t)) step(false);
+      else if (/^(s|step)$/.test(t)) step(true);
+      else if (/^(c|cont|continue)$/.test(t)) { if (ended) say('The program has finished. Press restart.', 'dim'); else finish(); }
+      else if (/^(q|quit|exit)$/.test(t)) { say('Debugging stopped (the program was ended too).', 'dim'); ended = true; mark(); }
+      else if (/^(l|list|ll)$/.test(t)) say('(the code above shows where you are: the highlighted line)', 'dim');
+      else if (/^(h|help)$/.test(t)) say('Commands here: n, s, c, q, p name, whatis name, display name, l', 'dim');
+      else if ((m = /^(p|pp|whatis|display)\s+([A-Za-z_]\w*)$/.exec(t))) {
+        if (ended) { say('The program has finished. Press restart.', 'dim'); return; }
+        const r = lookup(m[2]);
+        if (!r) { say(`*** NameError: name '${esc(m[2])}' is not defined` + (m[2] === 'summ' ? '  (line 8 hasn\'t run yet)' : frame === 'mod' && ['a', 'b', 'result'].includes(m[2]) ? '  (it only exists inside add — step into it with s)' : ''), 'cmd'); return; }
+        if (m[1] === 'whatis') say(r.raw ? r.t : typ(r.v));
+        else if (m[1] === 'display') say(`display ${esc(m[2])}: ${r.raw || rep(r.v)}`);
+        else say(r.raw || rep(r.v));
+      } else if ((m = /^(\w+)$/.exec(t)) && lookup(m[1])) { const r = lookup(m[1]); say(r.raw || rep(r.v)); }
+      else say(`*** unknown command here: ${esc(t)}  (try n, s, c, p x, whatis x)`, 'dim');
+    }
+    $('#pd-btns').innerHTML = ['n', 's', 'c', 'p x', 'p y', 'whatis x', 'p a', 'p result', 'p summ', 'whatis summ'].map(c => `<button class="btn" data-c="${c}">${c}</button>`).join('');
+    $$('#pd-btns .btn').forEach(b => b.addEventListener('click', () => cmd(b.dataset.c)));
+    $('#pd-go').addEventListener('click', () => { cmd($('#pd-cmd').value); $('#pd-cmd').value = ''; });
+    $('#pd-cmd').addEventListener('keydown', e => { if (e.key === 'Enter') { cmd($('#pd-cmd').value); $('#pd-cmd').value = ''; } });
+    $$('#pd-mode .btn').forEach(b => b.addEventListener('click', () => { $$('#pd-mode .btn').forEach(x => x.classList.toggle('on', x === b)); start(); }));
+    $('#pd-restart').addEventListener('click', start);
+    start();
+  })();
+
+  /* ---------- test bench ---------- */
+  (function () {
+    const BUGGY = 'def ratio(x):\n    """x divided by (x + 1)"""\n    return x / x + 1';
+    const FIXED = 'def ratio(x):\n    """x divided by (x + 1)"""\n    return x / (x + 1)';
+    const TESTS = [[3, '0.75'], [1, '0.5'], [0, '0.0'], [-2, '2.0'], [-1, 'ZeroDivisionError']];
+    const ta = $('#tb-code');
+    const head = '<tr><th>call</th><th>expected</th><th>got</th><th></th></tr>';
+    const table = rows => { $('#tb-table').innerHTML = head + rows.map(r => `<tr><td>ratio(${r[0]})</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="${r[3] ? 'pass' : 'fail'}">${r[3] ? 'pass' : 'FAIL'}</td></tr>`).join(''); };
+    function reset(src) { ta.value = src; table(TESTS.map(t => [t[0], t[1], '—', null]).map(r => r)); $$('#tb-table td:last-child').forEach(td => { td.textContent = ''; td.className = ''; }); $('#tb-exp').innerHTML = 'Press <b>run the tests</b>.'; }
+    $('#tb-run').addEventListener('click', async () => {
+      $('#tb-exp').textContent = 'running in Python…';
+      const harness = `\nimport json as _j, math as _m\n_res = []\nfor _arg, _exp in ${JSON.stringify(TESTS)}:\n    try:\n        _got = ratio(_arg)\n        _ok = _exp[0].isdigit() and isinstance(_got, (int, float)) and _m.isclose(_got, float(_exp), abs_tol=1e-9)\n        _gr = repr(_got)\n    except Exception as _e:\n        _gr = type(_e).__name__\n        _ok = _exp == _gr\n    _res.append([_arg, _exp, _gr, _ok])\nprint("@@" + _j.dumps(_res))`;
+      try {
+        const r = await K.run(ta.value + '\n' + harness);
+        const line = (r.out || '').split('\n').find(l => l.startsWith('@@'));
+        if (!line) { $('#tb-exp').innerHTML = `<b>Your code didn't run:</b> <code>${esc(r.err || 'no result')}</code>`; return; }
+        const rows = JSON.parse(line.slice(2)); table(rows);
+        const fails = rows.filter(x => !x[3]).length;
+        $('#tb-exp').innerHTML = fails === 0 ? '<b>All 5 pass.</b> Notice ratio(-1) is expected to raise ZeroDivisionError: deciding what <em>should</em> happen for awkward input is part of writing tests.'
+          : `<b>${fails} of 5 fail.</b> ` + (rows[3][3] ? 'Look at ratio(-2): it <em>passes</em> even on the buggy version, by coincidence (-2/-2 + 1 = 2.0). One passing test proves nothing; that\'s why you test several inputs, including awkward ones. ' : '') + 'Fix the function and run again.';
+      } catch (e) { $('#tb-exp').textContent = 'Could not start Python: ' + e.message; }
+    });
+    $('#tb-fix').addEventListener('click', () => reset(FIXED));
+    $('#tb-reset').addEventListener('click', () => reset(BUGGY));
+    reset(BUGGY);
+  })();
+});
+</script>
+</body>
+</html>

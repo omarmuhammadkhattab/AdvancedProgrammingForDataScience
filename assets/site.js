@@ -7,6 +7,7 @@
     { id: 'l1', href: 'lecture1.html', short: 'Ch 1', title: 'Introduction: Python & Performance' },
     { id: 'l2', href: 'lecture2.html', short: 'Ch 2', title: 'Object-Oriented Programming' },
     { id: 'l3', href: 'lecture3.html', short: 'Ch 3', title: 'Decorators, Metaclasses & Generators' },
+    { id: 'l4', href: 'lecture4.html', short: 'Ch 4', title: 'Debugging & Error Handling' },
     { id: 'ref', href: 'reference.html', short: 'Syntax', title: 'Cheat sheet' }
   ];
   window.DS_PAGES = PAGES;
@@ -61,7 +62,7 @@
 
   /* ---------- Python highlighting ---------- */
   const KW = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
-  const BI = new Set('print len range type isinstance hasattr getattr setattr super object int str float list dict set tuple sum min max sorted enumerate zip map filter next iter open repr id dir vars property staticmethod classmethod abs round any all bool'.split(' '));
+  const BI = new Set('print len range type isinstance hasattr getattr setattr super object int str float list dict set tuple sum min max sorted enumerate zip map filter next iter open repr id dir vars property staticmethod classmethod abs round any all bool input eval float breakpoint'.split(' '));
   function hl(src) {
     let o = '', i = 0; const n = src.length; let prevWord = '';
     while (i < n) {
@@ -104,7 +105,16 @@ def _show(v):
         m = v.__module__
         return v.__qualname__ if m == "builtins" else f"{m}.{v.__qualname__}"
     return repr(v)
-def _run_cell(src):
+def _run_cell(src, inputs=None):
+    import builtins
+    feed = [str(v) for v in inputs] if inputs is not None else []
+    def _input(prompt=""):
+        if not feed:
+            raise EOFError("this cell asks for input() - type a value in its input box")
+        v = feed.pop(0)
+        print(f"{prompt}{v}")
+        return v
+    real_input, builtins.input = builtins.input, _input
     out = io.StringIO()
     shown, err = None, None
     try:
@@ -119,9 +129,11 @@ def _run_cell(src):
                 if val is not None:
                     shown = _show(val)
     except SyntaxError as e:
-        err = f"SyntaxError: {e.msg} (line {e.lineno})"
+        err = f"{type(e).__name__}: {e.msg} (line {e.lineno})"
     except BaseException as e:
         err = f"{type(e).__name__}: {e}"
+    finally:
+        builtins.input = real_input
     return out.getvalue(), shown, err
 def _reset():
     _ns.clear(); _ns["__name__"] = "__main__"
@@ -150,7 +162,7 @@ def _reset():
       })().catch(e => { this.loading = null; this.status('err', 'Python: failed to load'); throw e; });
       return this.loading;
     },
-    run(src) {
+    run(src, inputs) {
       const job = this.queue.then(async () => {
         await this.ensure();
         this.status('busy', 'Python: running…');
@@ -158,7 +170,8 @@ def _reset():
           this.status('busy', 'Python: downloading packages…');
           await this.py.loadPackagesFromImports(src);
         }
-        const r = this.py.globals.get('_run_cell')(src);
+        const pin = inputs ? this.py.toPy(inputs) : null;
+        const r = this.py.globals.get('_run_cell')(src, pin); if (pin) pin.destroy();
         const [out, shown, err] = r.toJs(); r.destroy();
         this.status('idle', 'Python 3.12: ready');
         return { out, shown, err, n: ++this.count };
@@ -185,11 +198,12 @@ def _reset():
       const outTxt = o ? o.textContent.replace(/^\n/, '').replace(/\s+$/, '') : null;
       const outKind = o ? (o.classList.contains('err') ? 'err' : (o.dataset.out === 'expr' ? 'expr' : 'print')) : null;
       cell.dataset.src = src;
+      const stdin = cell.dataset.input !== undefined ? `<div class="stdin"><span class="lbl" title="What you would type when input() asks. Change it and run again.">typed input ▸</span>${cell.dataset.input.split('|').map((v, k) => `<input class="txt" spellcheck="false" aria-label="typed input ${k + 1}" value="${esc(v)}" size="${Math.max(4, v.length + 1)}">`).join('')}</div>` : '';
       cell.innerHTML = `<div class="gut">In [ ]:</div><div class="box"><div class="bar"><span class="clab">${esc(cell.dataset.label || '')}</span>
         <button class="cbtn" data-a="edit" type="button" title="Edit the code">✎ edit</button>
         <button class="cbtn" data-a="above" type="button" title="Run every cell above this one, then this one">⏫ run all above</button>
         <button class="cbtn run" data-a="run" type="button" title="Run this cell (real Python)">▶ run</button></div>
-        <pre>${hl(src)}</pre></div><div class="out"></div>`;
+        ${stdin}<pre>${hl(src)}</pre></div><div class="out"></div>`;
       const outEl = $('.out', cell);
       const show = (txt, kind, n, live) => {
         if (txt === null || txt === '') { outEl.innerHTML = ''; return; }
@@ -200,9 +214,10 @@ def _reset():
       const gut = $('.gut', cell);
       const runIt = async () => {
         const code = cell.classList.contains('editing') ? $('textarea', cell).value : cell.dataset.src;
+        const ins = $$('.stdin input', cell).map(i => i.value);
         gut.textContent = 'In [*]:';
         try {
-          const r = await Kernel.run(code);
+          const r = await Kernel.run(code, ins.length ? ins : null);
           gut.textContent = `In [${r.n}]:`;
           let txt = r.out.replace(/\s+$/, ''), kind = 'print';
           if (r.err) { txt = (txt ? txt + '\n' : '') + r.err; kind = 'err'; if (/NameError/.test(r.err)) txt += '\n\n(Tip: this cell uses something defined above — press "⏫ run all above".)'; }
