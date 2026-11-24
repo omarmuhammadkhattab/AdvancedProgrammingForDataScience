@@ -38,6 +38,7 @@
     <tr><td><strong>Logical error</strong></td><td>the code runs fine but computes the wrong thing</td><td>only when you check the result</td><td><strong>no</strong> — no error, just a wrong answer</td></tr>
   </table></div>
   <div class="note plain"><div class="lbl">In plain English</div><p>A syntax error is a sentence with broken grammar: nobody can even read it. A runtime error is a readable instruction that turns out to be impossible ("divide by zero"). A logical error is a perfectly clear instruction that's simply the wrong one — the most dangerous kind, because nothing warns you.</p></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Who finds each kind: the interpreter finds a <strong>syntax error</strong> while it is translating your code, because it can't make sense of it. It finds a <strong>runtime error</strong> later, when it actually tries to execute that line. A <strong>logical error</strong> it can never find, because the code is valid and runs. Only a person can: a tester, or you, checking the output and saying "that's not what this program should give".</p></div>
   <div class="lab" id="lab-kind">
     <div class="lab-head"><span class="badge">try it</span><span class="title">Which kind of error is it?</span></div>
     <div class="lab-body">
@@ -109,6 +110,7 @@ print(person['Name'])</pre>
     <tr><td class="mono">FileNotFoundError</td><td>no file at that path</td><td>check the path and the working folder</td></tr>
     <tr><td class="mono">ValueError</td><td>right type, wrong value (<code>int("data")</code>, <code>sqrt(-7)</code>)</td><td>validate the value first</td></tr>
   </table></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>These seven are only the most common. Python has many more built-in exceptions, for example <code>AttributeError</code> (asking an object for an attribute it doesn't have, chapter 2), <code>ModuleNotFoundError</code> and <code>ImportError</code> (a failed import), <code>MemoryError</code> and <code>KeyboardInterrupt</code>. The full list is in the Python documentation under <em>Built-in Exceptions</em>.</p></div>
   <div class="note plain"><div class="lbl">About the file error</div><p>On your own computer the message reads <code>[Errno 2] No such file or directory</code>. Here it says <code>[Errno 44]</code> because this page's Python runs inside the browser, which numbers that error differently. Same exception, same meaning.</p></div>
   <h3>Reading an error message</h3>
   <p>In a real script Python prints a <strong>traceback</strong>: the chain of calls that led to the error. Read it <strong>from the bottom up</strong>. The last line is the exception and its message. The lines above it say where it happened, then who called that, and so on up to your starting point.</p>
@@ -169,6 +171,7 @@ print(s)</pre>
     <div class="obj"><div class="ty"><b>3</b> · algorithms</div><div class="bd"><p>Which steps solve the problem, and in what order they run.</p></div></div>
     <div class="obj"><div class="ty"><b>4</b> · build order</div><div class="bd"><p>In which order you'll write the code, testing each piece as you go.</p></div></div>
   </div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Designing before coding is big enough to be a subject of its own: <strong>software engineering</strong>. Before opening the editor, decide which modules and functions you need, what each one takes and returns, which data structures and algorithms you'll use, and what the correct output should be for some example inputs. That takes real time, but it's time you'd otherwise spend debugging.</p></div>
   <p>Then <strong>place controls in your code</strong>. The most important one is <strong>input sanitization</strong>: never trust a value that came from outside (a user, a file, a web form) until you've checked it. In the cells below, the yellow <em>typed input</em> box is what the user types when <code>input()</code> asks. Change it and run the cell again.</p>
   <div class="cell" data-label="the list we'll index into"><pre class="py">lst = [1, 3, 6]
 lst</pre>
@@ -185,6 +188,7 @@ else:
     print("n is not valid index")</pre>
   <pre class="o">5
 n is not valid index</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Write the check in terms of <code>len(lst)</code>, not fixed numbers. <code>-3 &lt;= n &lt; 3</code> works for this list, but <code>-len(lst) &lt;= n &lt; len(lst)</code> keeps working when the list grows or shrinks. The same habit applies anywhere you take a value from outside: before computing <code>1 / x</code>, make sure <code>x</code> isn't 0.</p></div>
   <div class="cell" data-label="a dictionary of ages"><pre class="py">age = {'Han': 30, 'Leia': 20, 'luke': 20}</pre></div>
   <div class="cell" data-input="Obi-Wan" data-label="a name that isn't there → KeyError"><pre class="py">name = input("Please enter the name ")
 print(age[name])</pre>
@@ -259,6 +263,7 @@ Please enter the name Han
     <tr><td class="mono">0 · Leia · 0</td><td><code>sqrt(0)</code> is fine (0.0), then <code>1 / 0</code> raises <code>ZeroDivisionError</code>.</td></tr>
     <tr><td class="mono">two · Han · 4</td><td><code>int("two")</code> raises <code>ValueError</code>, and the message says <em>sqrt</em>! One <code>except ValueError</code> catches <em>every</em> ValueError in the block, wherever it came from.</td></tr>
   </table></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Both approaches work: nested <code>if … else</code> checks (like 4.5) or <code>try</code> / <code>except</code>. In practice <code>try</code> / <code>except</code> is the one you'll use most. Watch the indentation: everything indented under <code>try:</code> is "the code to try". When an exception is handled, the user sees your message instead of the red error screen, and the program carries on. A final bare <code>except:</code> plays the same role as the last <code>else</code> in an <code>if</code> / <code>elif</code> chain: it catches whatever you didn't foresee. That's exactly why it needs care.</p></div>
   <div class="note trap"><div class="lbl">Avoid the bare except:</div><p>A bare <code>except:</code> catches <em>everything</em>, including a misspelled variable name (<code>NameError</code>) and even pressing <em>Interrupt</em> (<code>KeyboardInterrupt</code>). Real bugs get hidden behind "Something happens!!!!!". Catch the exceptions you expect; if you need a catch-all, use <code>except Exception as e:</code> and print <code>e</code> so you can see what happened.</p></div>
   <div class="cell" data-label="extra — catch several kinds at once, and look at the exception with as"><pre class="py">for text in ["4", "zero", "0"]:
     try:
@@ -295,6 +300,7 @@ def validate_age(a):
     if a &lt; 0:
         raise NegativeAgeError("Age cannot be negative")
     print(f'Age:{a}')</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Why a custom exception? To Python, <code>-5</code> is a perfectly good integer: it has no idea that an age can't be negative. A custom exception is how you tell it "this value is an error <em>in my program</em>". You don't need to write anything inside the class. Inheriting from <code>Exception</code> already gives it everything needed to be raised and caught.</p></div>
   <div class="cell" data-label="catch it like any other exception"><pre class="py">try:
     validate_age(-5)
 except NegativeAgeError as e:
@@ -311,6 +317,7 @@ print(mean([2, 4, 9]))
 mean([])</pre>
   <pre class="o err">5.0
 ValueError: mean() needs at least one value</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p><strong>Write verification code</strong> wherever a value has rules. If a formula's input must never be negative (a length, an age, the number under a square root), check it in the code and raise an exception when it is, rather than letting a wrong number travel on and spoil every later result.</p></div>
   <div class="note plain"><div class="lbl">Why bother with a custom class?</div><p>A name like <code>NegativeAgeError</code> says exactly what went wrong, and code that calls yours can catch <em>that</em> problem specifically, without accidentally catching unrelated ones. Compare the message <code>Age cannot be negative</code> with what you'd get otherwise: probably a confusing error several steps later.</p></div>
 </section>
 
@@ -359,6 +366,7 @@ file closed? True</pre></div>
     <div class="obj"><div class="ty"><b>2</b> · a debugger</div><div class="bd"><p>The Python Debugger (<code>pdb</code>) pauses the program so you can step through it line by line and inspect every variable.</p></div></div>
     <div class="obj"><div class="ty"><b>3</b> · error messages</div><div class="bd"><p>Python's messages name the exception, the line and the chain of calls (4.3). Read them before anything else.</p></div></div>
   </div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Start with the error message. Jupyter shows the type of error and an arrow (<code>----&gt;</code>) at the line where it happened. The message isn't always perfectly clear, but the arrow tells you where to look, so go back to that part of the code first.</p></div>
   <h3>1 · Print debugging</h3>
   <p>Here's a bug worth chasing. A program reads two numbers with <code>input()</code>, adds them, and prints <code>42</code> for 4 + 2. A print inside the function shows why:</p>
   <div class="cell" data-label="extra — print the values AND their types"><pre class="py">def add(a, b):
@@ -370,6 +378,7 @@ print(add(x, y))</pre>
   <pre class="o">DEBUG add: a='4' (str), b='2' (str)
 42</pre></div>
   <p><code>input()</code> always returns a <strong>string</strong>, and <code>+</code> on strings glues them together: <code>"4" + "2"</code> is <code>"42"</code>. The fix is to convert: <code>int(input())</code>.</p>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Print debugging is especially useful for logical errors in long calculations. If a formula with many steps gives a wrong answer, split it into parts, store each part in a variable and print them all. The first value that isn't what you expect tells you exactly where the mistake is.</p></div>
   <h3>2 · The Python debugger, pdb</h3>
   <p>Put <code>breakpoint()</code> (or the older <code>import pdb; pdb.set_trace()</code>) in your code. When Python reaches it, the program pauses and you get a <code>(Pdb)</code> prompt (<code>ipdb&gt;</code> in Jupyter) where you type commands. Here's the same bug being found with the debugger:</p>
   <pre class="static hl-py">import pdb
@@ -425,6 +434,7 @@ ipdb&gt; <span class="cmd">continue</span>
       <div class="row small"><span class="muted">(Pdb)</span><input class="txt" id="pd-cmd" placeholder="type a command, e.g. p x" style="flex:1;min-width:10rem" aria-label="debugger command"><button class="btn primary" id="pd-go">enter</button></div>
     </div>
   </div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p><code>pdb</code> comes with Python, so there's nothing to install: just <code>import pdb</code>. Every command it understands (and what you can ask it) is listed in the <code>pdb</code> page of the Python documentation. The table below has the ones you'll use most.</p></div>
   <div class="table-wrap"><table class="t">
     <tr><th>command</th><th>does</th></tr>
     <tr><td class="mono">n (next)</td><td>run the current line, stop at the next one in the same function</td></tr>
@@ -461,6 +471,7 @@ print("all asserts passed")
 assert ratio(0) == 1, "ratio(0) should be 1"    # oops: the expectation is wrong, not ratio</pre>
   <pre class="o err">all asserts passed
 AssertionError: ratio(0) should be 1</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Testing is a whole field of its own, and <strong>software tester</strong> is a full-time job. A tester runs the program on prepared inputs and reports back to the developer: "with input X it should give Y, but it gave Z". Then the developer fixes it and the tests are run again.</p></div>
   <div class="lab" id="lab-test">
     <div class="lab-head"><span class="badge">try it</span><span class="title">Test bench: run the tests, fix the function, run them again</span></div>
     <div class="lab-body">
