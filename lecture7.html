@@ -48,6 +48,7 @@ table.df td.fill{background:var(--green-soft);color:var(--green);font-weight:700
     <div class="obj"><div class="ty"><b>DataFrame</b></div><div class="bd">A table: several Series side by side, sharing one index. Each column can have its own type.</div></div>
   </div>
   <div class="cell" data-label="the standard import"><pre class="py">import pandas as pd</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>In a real project, pandas is where most of the time goes before any model: loading the data, then <strong>cleaning</strong> and <strong>preparing</strong> it. That means finding missing values, duplicates, odd values and wrong formats, and turning text and categories into numbers, because machine-learning models only work with numbers. A typical first notebook cell imports the whole toolkit: <code>numpy</code>, <code>pandas</code> and <code>matplotlib.pyplot</code>, plus <code>sklearn</code> or <code>keras</code> if a model is coming. The pandas team publishes an official two-page cheat sheet of the everyday operations.</p></div>
   <div class="cell" data-label="a Series from a list"><pre class="py">s1 = pd.Series([2, 4, 3, 7, 9])
 type(s1)</pre>
   <pre class="o" data-out="expr">pandas.core.series.Series</pre></div>
@@ -344,6 +345,7 @@ B    6
 C    0
 D    4
 dtype: int64</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>In real data, gaps come from somewhere: a survey question people skipped, a sensor that was offline, a field nobody filled in. pandas marks them as <code>NaN</code> when it reads the file, but it never removes or fills them by itself; that's your decision. Dropping every row with a gap is the easiest option and can throw away a lot of useful information. Filling depends on the column: a fixed value, the mean (or the median, if there are extreme values) for numbers, the most frequent value for categories. Handling missing values well is a topic of its own in data-mining courses.</p></div>
   <div class="lab" id="lab-nan">
     <div class="lab-head"><span class="badge">try it</span><span class="title">Drop or fill?</span></div>
     <div class="lab-body">
@@ -523,6 +525,7 @@ plt.bar(["A", "B", "C", "D"], df.abs().mean())
 plt.title("mean size per column")
 plt.tight_layout();</pre>
   <img class="o-img" src="assets/plots/l7-60-1.png" alt=""></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Matplotlib can draw far more than lines and dots: bar charts, histograms, box plots (good for spotting outliers), heat maps such as a correlation matrix, 3-D surfaces, even animations. Nobody memorises it. The gallery on matplotlib.org shows hundreds of finished plots, each with its code: find one like what you want, copy it, and swap in your own data. The results usually look better than charts made in office software.</p></div>
   <div class="note ok"><div class="lbl">Saving a figure</div><p><code>plt.savefig("figure.png", dpi=150)</code> writes the current figure to a file (PNG, PDF, SVG…). Call it before <code>plt.show()</code>, which clears the figure in a script.</p></div>
 </section>
 

@@ -62,6 +62,7 @@ model.predict(x_test)            # give answers for new examples
 
 v.fit_transform(texts)           # learn a conversion AND apply it (training data)
 v.transform(new_texts)           # apply the learned conversion (anything new)</pre>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Spam filtering is one corner of machine learning. <strong>Supervised</strong> learning has labels, and comes in two kinds: <strong>classification</strong>, when the label is one of a few categories (spam or not, cat or dog, will this customer repay a loan), and <strong>regression</strong>, when it's a continuous number (a house price, a share price, a student's mark). <strong>Unsupervised</strong> learning has no labels: <strong>clustering</strong> puts similar examples into groups, like a child sorting pictures into piles without knowing what's in them. scikit-learn also covers the jobs around the model: preprocessing, <strong>dimensionality reduction</strong> (keeping only the features that matter: a house's area, rooms and floor affect its price, the colour of its walls or the previous owner's job don't) and model selection.</p></div>
 </section>
 
 <section class="section" id="s-data">
@@ -185,6 +186,7 @@ Name: msg, Length: 5572, dtype: object</pre></div>
   <div class="note plain"><div class="lbl">Why "sparse"?</div><p>The table has 5,572 × 8,713 ≈ 48.5 million cells, but each message uses only a handful of words, so almost all of them are 0. A <strong>sparse matrix</strong> stores just the non-zero ones (the "stored elements" above, about 74,000) and saves the memory. <code>.toarray()</code> would turn it into a normal, mostly-zeros array.</p></div>
   <div class="cell" data-label="extra — how empty is it?"><pre class="py">print(f"{x.nnz} non-zero of {x.shape[0] * x.shape[1]:,} cells = {x.nnz / (x.shape[0] * x.shape[1]):.3%}")</pre>
   <pre class="o">74169 non-zero of 48,548,836 cells = 0.153%</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Turning raw data into numbers a model can use is called <strong>feature extraction</strong> (or feature engineering). For text that's natural language processing, for images computer vision, for audio signal processing; each field has its own techniques, and you need to understand your data to choose well. Counting words is the simplest method for text, not the best: it ignores word order and meaning. Modern language systems use <strong>embeddings</strong> instead, which place words with similar meanings close together. Deep learning (chapter 9) goes further and learns its own features from the raw data.</p></div>
 </section>
 
 <section class="section" id="s-split">
@@ -195,6 +197,7 @@ x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.2, random_
 print(x_train.shape, x_test.shape)</pre>
   <pre class="o">(4457, 8713) (1115, 8713)</pre></div>
   <div class="note key"><div class="lbl">Four results, in this order</div><p>It returns training features, test features, training labels, test labels: <code>x_train, x_test, y_train, y_test</code>. Get the order wrong when unpacking and you'll train on the wrong thing. <code>random_state=42</code> makes the shuffle the same every time, so your results can be reproduced; leave it out and each run splits differently.</p></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Think of it as exam preparation. Training is practising on past papers with the model answers: you check your answers and learn from your mistakes. Testing is the real exam: you see only the questions, someone else holds the answers, and your score shows how much you actually learned. Common splits are 80/20 and 70/30.</p></div>
 </section>
 
 <section class="section" id="s-train">
@@ -222,6 +225,7 @@ Name: label, dtype: int32</pre></div>
   <div class="cell" data-label="accuracy: the share of test messages it got right"><pre class="py">from sklearn.metrics import accuracy_score
 accuracy_score(y_test, y_predict)</pre>
   <pre class="o" data-out="expr">0.9856502242152466</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>You don't need the maths inside every algorithm to use it well: treat the model as a black box that learns in <code>fit</code> and answers in <code>predict</code>, and make sure you understand what training and testing mean. Naive Bayes comes in several variants for different kinds of data; <code>MultinomialNB</code> is the one made for counts, which is why it suits word counts and text.</p></div>
 </section>
 
 <section class="section" id="s-own">
@@ -312,7 +316,9 @@ print(spam_filter.predict(["Free entry! Text WIN to claim your prize"]))   # raw
       <div class="explain" id="od-exp"></div>
     </div>
   </div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>The data matters more than the algorithm. A model can only learn what's in its examples: data that was collected badly, is too small, or doesn't represent the real cases gives poor results however clever the model ("garbage in, garbage out"). Get to know your data before modelling: what each column means, how it was collected, what could be wrong with it.</p></div>
   <div class="note ok"><div class="lbl">Where to find data for your own project</div><p>Public datasets are easy to find: the <strong>UCI Machine Learning Repository</strong>, <strong>Kaggle</strong>, <strong>Google Dataset Search</strong>, and the small datasets built into scikit-learn (<code>from sklearn.datasets import load_iris</code>, <code>load_wine</code>, <code>load_breast_cancer</code>…), which are ideal for practising.</p></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Before committing to a dataset, check that you may use it. Collecting data is expensive, so some datasets are paid, some are open only to members of an organisation, and some are free for education only (you may have to show you're a student). Sensitive data, medical records above all, must be anonymised so that no patient can be identified, which makes it some of the most expensive data there is. On Kaggle, each dataset also has notebooks other people wrote about it and a discussion board: a good way to learn, and a public profile there shows employers what you can do.</p></div>
 </section>
 
 <section class="section" id="s-quiz">

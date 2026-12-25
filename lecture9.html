@@ -56,6 +56,7 @@
     <tr><td>output</td><td>1</td><td><code>sigmoid</code>: a probability between 0 and 1 that the patient has diabetes</td></tr>
   </table></div>
   <p>Every neuron is connected to every neuron in the next layer. That kind of layer is called <strong>dense</strong> (or "fully connected"), which is where Keras's <code>Dense</code> gets its name.</p>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>This is <strong>deep learning</strong>, and it differs from the machine learning in chapter 8 in where the features come from. In classic machine learning you engineer them yourself (word counts, or "four legs and a back means a chair"). A deep network is given the raw data and learns its own features. The price: it needs far more data and computing power, and it keeps improving as you give it more, much like a doctor who gets better with every case. For a small business dataset, classic machine learning is often enough and much cheaper. And learn the basics first: transformers and large language models build on everything here.</p></div>
 </section>
 
 <section class="section" id="s-data">
@@ -323,6 +324,8 @@ array([[  6.   , 148.   ,  72.   ,  35.   ,   0.   ,  33.6  ,   0.627,
        [  8.   , 183.   ,  64.   ,   0.   ,   0.   ,  23.3  ,   0.672,
          32.   ,   1.   ]])</pre></div>
   <div class="note trap"><div class="lbl">Colab forgets</div><p>Uploaded files and installed packages live on a temporary machine. When the session ends (after inactivity, or a time limit) they're gone and you upload again. For anything you want to keep, mount Google Drive (<code>from google.colab import drive; drive.mount('/content/drive')</code>) and read and save files there.</p></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Getting a GPU: buying a capable machine is expensive (the card, the power, the space). Cloud providers rent GPU time by the hour (AWS, Google Cloud, Azure and others). Colab's free tier is limited (slower GPUs, sessions that disconnect after a while), and its paid plans cost far less per month than a new machine. For a project that lasts a few months, renting usually makes more sense than buying.</p></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>A notebook can double as the report: put a Markdown cell before each step saying what you're doing and why (the dataset, the cleaning, the model you chose), then the code, then the result. Colab notebooks live in Google Drive, so a team can share one and work in the same file.</p></div>
 </section>
 
 <section class="section" id="s-quiz">

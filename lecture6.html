@@ -60,6 +60,7 @@ type(c)</pre>
   <div class="cell" data-label="…np.array turns it into an ndarray"><pre class="py">c = np.array([5, 2, 3, 1])
 type(c)</pre>
   <pre class="o" data-out="expr">numpy.ndarray</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>NumPy is free and open source, and it sits under nearly all numerical work in Python: statistics, physics, chemistry, geoscience, finance, and the linear algebra that machine learning and deep learning are built on (vectors, matrices, dot products). Beyond what this chapter covers, <code>np.linalg</code> has the rest of a linear algebra course: matrix inverse, determinant, eigenvalues, solving systems of equations. The documentation at numpy.org has a beginner's guide, a user guide and a full API reference.</p></div>
 </section>
 
 <section class="section" id="s-create">
@@ -151,6 +152,7 @@ x</pre>
        [0.73679878, 0.99363132, 0.83887669]])</pre></div>
   <div class="note trap"><div class="lbl">Double brackets</div><p><code>np.zeros((4, 6))</code> takes <strong>one</strong> argument, the shape tuple <code>(4, 6)</code>. <code>np.zeros(4, 6)</code> passes <code>6</code> as the second argument (the dtype) and fails. The same goes for <code>ones</code> and <code>random.random</code>.</p></div>
   <div class="note plain"><div class="lbl">Random means different</div><p>Run the random cell again and you get new numbers, and so do the cells below that use <code>x</code>. That's expected. When you need the same "random" numbers every time (to share results, or to debug), fix the <strong>seed</strong>, as in the next cell.</p></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Random arrays aren't just for practice. A machine-learning model usually starts with <strong>random</strong> weights and learns by adjusting them step by step (chapter 9 shows this for a neural network). NumPy can draw from many distributions: <code>random</code> (uniform between 0 and 1), <code>standard_normal</code> / <code>randn</code> (a bell curve around 0), <code>integers</code> / <code>randint</code> and more. Pick the one you need from the documentation rather than memorising them.</p></div>
   <div class="cell" data-label="extra — a seeded generator gives the same numbers on every run"><pre class="py">rng = np.random.default_rng(42)
 print(rng.random(3))
 rng = np.random.default_rng(42)
@@ -290,6 +292,7 @@ s.shape</pre>
   <div class="cell" data-label="flatten: back to one long row of 40"><pre class="py">sf = s.flatten()
 sf.shape</pre>
   <pre class="o" data-out="expr">(40,)</pre></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p><code>flatten</code> turns up a lot in machine learning. Many models expect each example as one flat row of numbers, so a 28 × 28 pixel image becomes 784 values in a row before it goes in.</p></div>
   <div class="cell" data-label="extra — let NumPy work out one dimension with -1"><pre class="py">print(np.arange(12).reshape(3, -1))   # 12 / 3 = 4 columns
 print(np.arange(12).reshape(-1, 6).shape)</pre>
   <pre class="o">[[ 0  1  2  3]
