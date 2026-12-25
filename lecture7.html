@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch 7 · pandas &amp; Matplotlib — Advanced Programming for Data Science</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=5">
+<script src="assets/site.js?v=4"></script>
+<style>
+table.df{border-collapse:collapse;font-family:var(--f-mono);font-size:.78rem;margin:.4rem 0;background:var(--code-bg)}
+table.df th,table.df td{border:1px solid var(--line);padding:.25rem .55rem;text-align:right;white-space:nowrap}
+table.df th{background:var(--panel2);color:var(--muted);font-weight:600}
+table.df td.on{background:var(--py-yellow);color:#14212b;font-weight:700}
+table.df td.nan{color:var(--coral);font-style:italic}
+table.df td.fill{background:var(--green-soft);color:var(--green);font-weight:700}
+.plotbox{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}
+.plotbox svg{width:300px;max-width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+.plotbox img{max-width:300px;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+.fmt{font-family:var(--f-mono);font-size:1.05rem;font-weight:700;background:var(--code-bg);border:1px solid var(--line2);border-radius:7px;padding:.2rem .6rem}
+</style>
+</head>
+<body data-page="l7">
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow">chapter 7 <b>·</b> pandas &amp; matplotlib</div>
+      <h1>Tables you can <span class="u">ask questions</span>. Then draw the answer.</h1>
+      <p class="lead"><strong>pandas</strong> gives Python spreadsheet-like tables: a <code>Series</code> is one labelled column, a <code>DataFrame</code> is a whole table. You'll build them, look inside, pick rows and columns with <code>loc</code>, find and fill missing values, and save and load CSV files. Then <strong>Matplotlib</strong>: plot a DataFrame in one line, draw lines, markers, scatter plots and side-by-side subplots. Every plot on this page is drawn by real Matplotlib in your browser.</p>
+      <div class="tags"><span>Series</span><span>DataFrame</span><span>head · tail</span><span>index &amp; columns</span><span>describe · info</span><span>loc · iloc</span><span>NaN · dropna · fillna</span><span>read_csv · to_csv</span><span>plot · scatter · subplot</span></div>
+      <div class="meta"><span><b>Builds on:</b> NumPy arrays (chapter 6)</span><span><b>Hands-on:</b> 60 live cells · 3 labs · quiz</span></div>
+    </div>
+    <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> import pandas as pd<br><span class="p">&gt;&gt;&gt;</span> s = pd.Series([2, 4, 3, 7, 9])<br><span class="p">&gt;&gt;&gt;</span> s.mean()<br><span class="o">5.0</span><br><span class="p">&gt;&gt;&gt;</span> df.loc["2020-06-18", "A"]<br><span class="o">0.380757</span><br><span class="p">&gt;&gt;&gt;</span> df.plot()<br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
+  </div>
+</header>
+
+<div class="page">
+<main class="content">
+
+<section class="section" id="s-series">
+  <div class="sec-head"><span class="sec-num">7.1</span><h2>Series and DataFrame</h2></div>
+  <p>pandas ("Python data analysis") is the library for loading, cleaning and analysing tabular data. It has two main types:</p>
+  <div class="grid">
+    <div class="obj"><div class="ty"><b>Series</b></div><div class="bd">One column of values with a label (the <strong>index</strong>) for each. Like a 1-D NumPy array with names.</div></div>
+    <div class="obj"><div class="ty"><b>DataFrame</b></div><div class="bd">A table: several Series side by side, sharing one index. Each column can have its own type.</div></div>
+  </div>
+  <div class="cell" data-label="the standard import"><pre class="py">import pandas as pd</pre></div>
+  <div class="cell" data-label="a Series from a list"><pre class="py">s1 = pd.Series([2, 4, 3, 7, 9])
+type(s1)</pre>
+  <pre class="o" data-out="expr">pandas.core.series.Series</pre></div>
+  <div class="cell" data-label="the index (0 to 4) on the left, the values on the right"><pre class="py">s1</pre>
+  <pre class="o" data-out="expr">0    2
+1    4
+2    3
+3    7
+4    9
+dtype: int64</pre></div>
+  <div class="cell" data-label="a DataFrame from a 6 × 4 NumPy array"><pre class="py">import numpy as np
+df1 = pd.DataFrame(np.random.random((6, 4)))
+type(df1)</pre>
+  <pre class="o" data-out="expr">pandas.core.frame.DataFrame</pre></div>
+  <div class="cell" data-label="rows labelled 0–5, columns labelled 0–3"><pre class="py">df1</pre>
+  <pre class="o" data-out="expr">          0         1         2         3
+0  0.555914  0.467005  0.436089  0.488441
+1  0.763711  0.129284  0.199417  0.218802
+2  0.503411  0.704710  0.721487  0.094448
+3  0.573973  0.923430  0.551817  0.918706
+4  0.724121  0.927851  0.574884  0.867052
+5  0.426980  0.404864  0.405983  0.414703</pre></div>
+  <div class="cell" data-label="extra — a Series does maths and statistics like an array"><pre class="py">print(s1 * 10)
+print("mean:", s1.mean(), " max:", s1.max())</pre>
+  <pre class="o">0    20
+1    40
+2    30
+3    70
+4    90
+dtype: int64
+mean: 5.0  max: 9</pre></div>
+</section>
+
+<section class="section" id="s-look">
+  <div class="sec-head"><span class="sec-num">7.2</span><h2>A first look: <code>head</code> and <code>tail</code></h2></div>
+  <p>Real tables have thousands of rows. <code>head()</code> shows the first 5, <code>tail()</code> the last 5; give a number to see a different count.</p>
+  <div class="cell" data-label="first 5 rows"><pre class="py">df1.head()</pre>
+  <pre class="o" data-out="expr">          0         1         2         3
+0  0.555914  0.467005  0.436089  0.488441
+1  0.763711  0.129284  0.199417  0.218802
+2  0.503411  0.704710  0.721487  0.094448
+3  0.573973  0.923430  0.551817  0.918706
+4  0.724121  0.927851  0.574884  0.867052</pre></div>
+  <div class="cell" data-label="first 3"><pre class="py">df1.head(3)</pre>
+  <pre class="o" data-out="expr">          0         1         2         3
+0  0.555914  0.467005  0.436089  0.488441
+1  0.763711  0.129284  0.199417  0.218802
+2  0.503411  0.704710  0.721487  0.094448</pre></div>
+  <div class="cell" data-label="last 5"><pre class="py">df1.tail()</pre>
+  <pre class="o" data-out="expr">          0         1         2         3
+1  0.763711  0.129284  0.199417  0.218802
+2  0.503411  0.704710  0.721487  0.094448
+3  0.573973  0.923430  0.551817  0.918706
+4  0.724121  0.927851  0.574884  0.867052
+5  0.426980  0.404864  0.405983  0.414703</pre></div>
+  <div class="cell" data-label="last 3"><pre class="py">df1.tail(3)</pre>
+  <pre class="o" data-out="expr">          0         1         2         3
+3  0.573973  0.923430  0.551817  0.918706
+4  0.724121  0.927851  0.574884  0.867052
+5  0.426980  0.404864  0.405983  0.414703</pre></div>
+  <div class="cell" data-label="extra — the size of the table: (rows, columns)"><pre class="py">df1.shape</pre>
+  <pre class="o" data-out="expr">(6, 4)</pre></div>
+</section>
+
+<section class="section" id="s-index">
+  <div class="sec-head"><span class="sec-num">7.3</span><h2>Labels: the index and the columns</h2></div>
+  <p>Numbers 0, 1, 2… are the default labels. Usually you want meaningful ones: dates for the rows, names for the columns. <code>pd.date_range</code> makes a run of dates:</p>
+  <div class="cell" data-label="six days in a row, starting 15 June 2020"><pre class="py">dates = pd.date_range("20200615", periods=6)
+dates</pre>
+  <pre class="o" data-out="expr">DatetimeIndex(['2020-06-15', '2020-06-16', '2020-06-17', '2020-06-18',
+               '2020-06-19', '2020-06-20'],
+              dtype='datetime64[ns]', freq='D')</pre></div>
+  <div class="cell" data-label="dates as the row labels, A–D as the column names"><pre class="py">np.random.seed(33)   # fixes the "random" numbers, so the explanations below match what you see
+data = pd.DataFrame(np.random.random((6,4)), index=dates, columns=list("ABCD"))
+data</pre>
+  <pre class="o" data-out="expr">                   A         B         C         D
+2020-06-15  0.248510  0.449975  0.410941  0.260300
+2020-06-16  0.870396  0.185040  0.019661  0.953252
+2020-06-17  0.680451  0.486588  0.965027  0.393399
+2020-06-18  0.079558  0.351407  0.163635  0.983167
+2020-06-19  0.880628  0.494063  0.400959  0.451291
+2020-06-20  0.720877  0.247768  0.622780  0.142449</pre></div>
+  <p>You can also build a DataFrame from a <strong>dictionary</strong>: each key becomes a column name, each value the column. A single value is repeated down the whole column. Columns can have different types:</p>
+  <div class="cell" data-label="one column per key; 3.5 and the date are repeated for every row"><pre class="py">data2 = pd.DataFrame(
+    {
+        "A": 3.5,
+        "B": pd.Timestamp("20250423"),
+        "C": pd.Series(2, index=list(range(4))),
+        "D": np.array([1, 2, np.nan, 4]),
+        "E": ["numpy", "pandas", "sklearn", "keras"]
+    }
+)
+data2</pre>
+  <pre class="o" data-out="expr">     A          B  C    D        E
+0  3.5 2025-04-23  2  1.0    numpy
+1  3.5 2025-04-23  2  2.0   pandas
+2  3.5 2025-04-23  2  NaN  sklearn
+3  3.5 2025-04-23  2  4.0    keras</pre></div>
+  <div class="note plain"><div class="lbl">NaN</div><p><code>np.nan</code> means "not a number": a <strong>missing value</strong>. pandas shows it as <code>NaN</code>. Section 7.6 deals with it.</p></div>
+  <div class="cell" data-label="the column names"><pre class="py">data2.columns</pre>
+  <pre class="o" data-out="expr">Index(['A', 'B', 'C', 'D', 'E'], dtype='object')</pre></div>
+  <div class="cell" data-label="the row labels"><pre class="py">data2.index</pre>
+  <pre class="o" data-out="expr">Index([0, 1, 2, 3], dtype='int64')</pre></div>
+  <div class="cell" data-label="the dates table's row labels"><pre class="py">data.index</pre>
+  <pre class="o" data-out="expr">DatetimeIndex(['2020-06-15', '2020-06-16', '2020-06-17', '2020-06-18',
+               '2020-06-19', '2020-06-20'],
+              dtype='datetime64[ns]', freq='D')</pre></div>
+  <div class="cell" data-label="extra — the type of each column"><pre class="py">data2.dtypes</pre>
+  <pre class="o" data-out="expr">A          float64
+B    datetime64[s]
+C            int64
+D          float64
+E           object
+dtype: object</pre></div>
+  <p>Under the hood a DataFrame is NumPy arrays. <code>to_numpy()</code> gives you the values as a plain array, without the labels (handy for libraries that want arrays, such as scikit-learn and Keras in chapters 8 and 9):</p>
+  <div class="cell" data-label="just the numbers"><pre class="py">darray = data.to_numpy()
+print(type(darray), darray.shape)
+darray</pre>
+  <pre class="o">&lt;class 'numpy.ndarray'&gt; (6, 4)
+array([[0.24851013, 0.44997542, 0.4109408 , 0.26029969],
+       [0.87039569, 0.18503993, 0.01966143, 0.95325203],
+       [0.6804508 , 0.48658813, 0.96502682, 0.39339874],
+       [0.07955757, 0.35140742, 0.16363516, 0.98316682],
+       [0.88062818, 0.49406347, 0.40095924, 0.45129146],
+       [0.72087685, 0.24776828, 0.62277995, 0.14244882]])</pre></div>
+</section>
+
+<section class="section" id="s-summ">
+  <div class="sec-head"><span class="sec-num">7.4</span><h2>Summaries: <code>describe</code> and <code>info</code></h2></div>
+  <div class="cell" data-label="describe: count, mean, std, min, quartiles, max of every numeric column"><pre class="py">data.describe()</pre>
+  <pre class="o" data-out="expr">              A         B         C         D
+count  6.000000  6.000000  6.000000  6.000000
+mean   0.580070  0.369140  0.430501  0.530643
+std    0.336146  0.130286  0.335842  0.355609
+min    0.079558  0.185040  0.019661  0.142449
+25%    0.356495  0.273678  0.222966  0.293574
+50%    0.700664  0.400691  0.405950  0.422345
+75%    0.833016  0.477435  0.569820  0.827762
+max    0.880628  0.494063  0.965027  0.983167</pre></div>
+  <div class="table-wrap"><table class="t">
+    <tr><th>row</th><th>means</th></tr>
+    <tr><td class="mono">count</td><td>how many values are present (not missing)</td></tr>
+    <tr><td class="mono">mean · std</td><td>average and standard deviation (spread)</td></tr>
+    <tr><td class="mono">min · max</td><td>smallest and largest</td></tr>
+    <tr><td class="mono">25% · 50% · 75%</td><td>quartiles: a quarter of the values are below the 25% line; 50% is the median</td></tr>
+  </table></div>
+  <div class="cell" data-label="info: the index, every column's non-missing count and type, memory"><pre class="py">data2.info()</pre>
+  <pre class="o">&lt;class 'pandas.core.frame.DataFrame'&gt;
+Index: 4 entries, 0 to 3
+Data columns (total 5 columns):
+ #   Column  Non-Null Count  Dtype        
+---  ------  --------------  -----        
+ 0   A       4 non-null      float64      
+ 1   B       4 non-null      datetime64[s]
+ 2   C       4 non-null      int64        
+ 3   D       3 non-null      float64      
+ 4   E       4 non-null      object       
+dtypes: datetime64[s](1), float64(2), int64(1), object(1)
+memory usage: 176.0+ bytes</pre></div>
+  <div class="note ok"><div class="lbl">First three things to run on any new data</div><p><code>df.head()</code> to see what it looks like, <code>df.info()</code> for the types and missing values, <code>df.describe()</code> for the ranges. Most data problems (a number column read as text, unexpected gaps, impossible values) show up in one of these three.</p></div>
+</section>
+
+<section class="section" id="s-select">
+  <div class="sec-head"><span class="sec-num">7.5</span><h2>Selecting rows and columns</h2></div>
+  <p>Back to the table with dates as labels:</p>
+  <div class="cell" data-label="the table again"><pre class="py">data</pre>
+  <pre class="o" data-out="expr">                   A         B         C         D
+2020-06-15  0.248510  0.449975  0.410941  0.260300
+2020-06-16  0.870396  0.185040  0.019661  0.953252
+2020-06-17  0.680451  0.486588  0.965027  0.393399
+2020-06-18  0.079558  0.351407  0.163635  0.983167
+2020-06-19  0.880628  0.494063  0.400959  0.451291
+2020-06-20  0.720877  0.247768  0.622780  0.142449</pre></div>
+  <div class="cell" data-label="one row by its label, with .loc — the result is a Series"><pre class="py">data.loc["2020-06-18"]</pre>
+  <pre class="o" data-out="expr">A    0.079558
+B    0.351407
+C    0.163635
+D    0.983167
+Name: 2020-06-18 00:00:00, dtype: float64</pre></div>
+  <div class="cell" data-label="check the type"><pre class="py">type(data.loc["2020-06-18"])</pre>
+  <pre class="o" data-out="expr">pandas.core.series.Series</pre></div>
+  <div class="cell" data-label="one column by name — also a Series"><pre class="py">data["B"]</pre>
+  <pre class="o" data-out="expr">2020-06-15    0.449975
+2020-06-16    0.185040
+2020-06-17    0.486588
+2020-06-18    0.351407
+2020-06-19    0.494063
+2020-06-20    0.247768
+Freq: D, Name: B, dtype: float64</pre></div>
+  <div class="cell" data-label="a slice of positions in [] selects rows"><pre class="py">data[0:3]</pre>
+  <pre class="o" data-out="expr">                   A         B         C         D
+2020-06-15  0.248510  0.449975  0.410941  0.260300
+2020-06-16  0.870396  0.185040  0.019661  0.953252
+2020-06-17  0.680451  0.486588  0.965027  0.393399</pre></div>
+  <div class="cell" data-label="loc with both: a range of row labels, a list of columns"><pre class="py">data.loc["2020-06-18":"2020-06-20", ["A", "D"]]</pre>
+  <pre class="o" data-out="expr">                   A         D
+2020-06-18  0.079558  0.983167
+2020-06-19  0.880628  0.451291
+2020-06-20  0.720877  0.142449</pre></div>
+  <div class="note trap"><div class="lbl">Label slices include the end</div><p><code>data[0:3]</code> uses <strong>positions</strong> and stops before 3, like a list: rows 0, 1, 2. <code>data.loc["2020-06-18":"2020-06-20"]</code> uses <strong>labels</strong> and <em>includes</em> the end label: the 18th, 19th <strong>and</strong> 20th.</p></div>
+  <table class="t" style="margin:1rem 0"><tr><th>you write</th><th>selects by</th><th>gives</th></tr>
+    <tr><td><code>df["B"]</code></td><td>column name</td><td>a column (Series)</td></tr>
+    <tr><td><code>df[["A", "D"]]</code></td><td>list of names</td><td>those columns (DataFrame)</td></tr>
+    <tr><td><code>df[0:3]</code></td><td>row positions</td><td>rows 0–2</td></tr>
+    <tr><td><code>df.loc[row_label, col_label]</code></td><td>labels</td><td>anything; slices include the end</td></tr>
+    <tr><td><code>df.iloc[row_pos, col_pos]</code></td><td>positions</td><td>anything; slices exclude the end</td></tr>
+    <tr><td><code>df[df["A"] &gt; 0.5]</code></td><td>a condition</td><td>the rows where it's True</td></tr>
+  </table>
+  <div class="cell" data-label="extra — iloc: positions, like NumPy (rows 1–2, columns 0–1)"><pre class="py">data.iloc[1:3, 0:2]</pre>
+  <pre class="o" data-out="expr">                   A         B
+2020-06-16  0.870396  0.185040
+2020-06-17  0.680451  0.486588</pre></div>
+  <div class="cell" data-label="extra — filter rows by a condition on one column"><pre class="py">data[data["A"] &gt; 0.5]</pre>
+  <pre class="o" data-out="expr">                   A         B         C         D
+2020-06-16  0.870396  0.185040  0.019661  0.953252
+2020-06-17  0.680451  0.486588  0.965027  0.393399
+2020-06-19  0.880628  0.494063  0.400959  0.451291
+2020-06-20  0.720877  0.247768  0.622780  0.142449</pre></div>
+  <div class="cell" data-label="extra — a single value: row label + column name"><pre class="py">data.loc["2020-06-18", "A"]</pre>
+  <pre class="o" data-out="expr">0.07955757128689422</pre></div>
+  <div class="lab" id="lab-sel">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">What does each selection pick?</span></div>
+    <div class="lab-body">
+      <p class="hint">The same shape of table as <code>data</code>, but each value tells you where it lives: <b>row number × 10 + column number</b> (so 32 is row 3, column C). Pick a selection or type your own (call the table <code>data</code>). It runs in real pandas.</p>
+      <div class="row" id="ps-pre"></div>
+      <div class="row"><input class="txt" id="ps-expr" style="flex:1;min-width:14rem" spellcheck="false" value='data.loc["2020-06-18":"2020-06-20", ["A", "D"]]'><button class="btn primary" id="ps-go">▶ select</button></div>
+      <div class="table-wrap"><table class="df" id="ps-table"></table></div>
+      <pre class="flow-out" id="ps-out"></pre>
+      <div class="explain" id="ps-exp"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-missing">
+  <div class="sec-head"><span class="sec-num">7.6</span><h2>Missing data</h2></div>
+  <p>A condition inside <code>[ ]</code> on a <em>whole</em> DataFrame keeps the shape and replaces every value that fails the test with <code>NaN</code>. That gives us a table with gaps to practise on:</p>
+  <div class="cell" data-label="keep values above 0.5; everything else becomes NaN"><pre class="py">df1 = data[data&gt;0.5]
+df1</pre>
+  <pre class="o" data-out="expr">                   A   B         C         D
+2020-06-15       NaN NaN       NaN       NaN
+2020-06-16  0.870396 NaN       NaN  0.953252
+2020-06-17  0.680451 NaN  0.965027       NaN
+2020-06-18       NaN NaN       NaN  0.983167
+2020-06-19  0.880628 NaN       NaN       NaN
+2020-06-20  0.720877 NaN  0.622780       NaN</pre></div>
+  <div class="cell" data-label="info shows how many values each column really has"><pre class="py">df1.info()</pre>
+  <pre class="o">&lt;class 'pandas.core.frame.DataFrame'&gt;
+DatetimeIndex: 6 entries, 2020-06-15 to 2020-06-20
+Freq: D
+Data columns (total 4 columns):
+ #   Column  Non-Null Count  Dtype  
+---  ------  --------------  -----  
+ 0   A       4 non-null      float64
+ 1   B       0 non-null      float64
+ 2   C       2 non-null      float64
+ 3   D       2 non-null      float64
+dtypes: float64(4)
+memory usage: 368.0 bytes</pre></div>
+  <p>Two ways to deal with gaps: <strong>drop</strong> the rows that have them, or <strong>fill</strong> them with a value.</p>
+  <div class="cell" data-label="dropna: remove every row that has at least one NaN"><pre class="py">df1.dropna()</pre>
+  <pre class="o" data-out="expr">Empty DataFrame
+Columns: [A, B, C, D]
+Index: []</pre></div>
+  <div class="note trap"><div class="lbl">Why is it empty?</div><p><code>dropna()</code> drops a row if <strong>any</strong> value in it is missing. No value in column B is above 0.5, so B is NaN in <em>every</em> row, every row has a gap, and nothing is left. Options: <code>dropna(how="all")</code> drops only rows that are completely empty, and <code>dropna(axis=1)</code> drops <em>columns</em> with gaps instead. The lab below lets you try them all.</p></div>
+  <div class="cell" data-label="fillna: put 0.25 in every gap"><pre class="py">df1.fillna(value=0.25)</pre>
+  <pre class="o" data-out="expr">                   A     B         C         D
+2020-06-15  0.250000  0.25  0.250000  0.250000
+2020-06-16  0.870396  0.25  0.250000  0.953252
+2020-06-17  0.680451  0.25  0.965027  0.250000
+2020-06-18  0.250000  0.25  0.250000  0.983167
+2020-06-19  0.880628  0.25  0.250000  0.250000
+2020-06-20  0.720877  0.25  0.622780  0.250000</pre></div>
+  <div class="cell" data-label="fill one column's gaps with that column's mean"><pre class="py">df1["A"].fillna(value=df1["A"].mean())</pre>
+  <pre class="o" data-out="expr">2020-06-15    0.788088
+2020-06-16    0.870396
+2020-06-17    0.680451
+2020-06-18    0.788088
+2020-06-19    0.880628
+2020-06-20    0.720877
+Freq: D, Name: A, dtype: float64</pre></div>
+  <div class="note key"><div class="lbl">fillna returns a new table</div><p>Like <code>reshape</code> in NumPy, <code>dropna</code> and <code>fillna</code> give back a changed copy and leave <code>df1</code> alone. To keep the change, assign it back:</p></div>
+  <div class="cell" data-label="assign back to make it stick (column C this time)"><pre class="py">df1["C"] = df1["C"].fillna(value=df1["C"].mean())</pre></div>
+  <div class="cell" data-label="isna: True wherever a value is missing — C has none left"><pre class="py">pd.isna(df1)</pre>
+  <pre class="o" data-out="expr">                A     B      C      D
+2020-06-15   True  True  False   True
+2020-06-16  False  True  False  False
+2020-06-17  False  True  False   True
+2020-06-18   True  True  False  False
+2020-06-19  False  True  False   True
+2020-06-20  False  True  False   True</pre></div>
+  <div class="cell" data-label="extra — count the gaps per column"><pre class="py">df1.isna().sum()</pre>
+  <pre class="o" data-out="expr">A    2
+B    6
+C    0
+D    4
+dtype: int64</pre></div>
+  <div class="lab" id="lab-nan">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Drop or fill?</span></div>
+    <div class="lab-body">
+      <p class="hint">A small table with gaps (<span style="color:var(--coral);font-style:italic">NaN</span>). Apply each operation and watch what survives. Filled values are green.</p>
+      <div class="row"><span class="seg" id="nn-ops" style="flex-wrap:wrap"></span></div>
+      <div class="row"><code id="nn-code"></code></div>
+      <div class="table-wrap"><table class="df" id="nn-table"></table></div>
+      <div class="explain" id="nn-exp"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-files">
+  <div class="sec-head"><span class="sec-num">7.7</span><h2>Saving and loading CSV files</h2></div>
+  <p>CSV ("comma-separated values") is the most common file format for tables. <code>to_csv</code> writes one, <code>read_csv</code> reads one back into a DataFrame.</p>
+  <div class="cell" data-label="write data2 to a file (index=False: don't save the 0–3 row labels)"><pre class="py">data2.to_csv("data2.csv", index=False)</pre></div>
+  <div class="cell" data-label="extra — what's actually in the file: plain text"><pre class="py">print(open("data2.csv").read())</pre>
+  <pre class="o">A,B,C,D,E
+3.5,2025-04-23,2,1.0,numpy
+3.5,2025-04-23,2,2.0,pandas
+3.5,2025-04-23,2,,sklearn
+3.5,2025-04-23,2,4.0,keras</pre></div>
+  <div class="cell" data-label="read it back"><pre class="py">d = pd.read_csv("data2.csv")
+d.head()</pre>
+  <pre class="o" data-out="expr">     A           B  C    D        E
+0  3.5  2025-04-23  2  1.0    numpy
+1  3.5  2025-04-23  2  2.0   pandas
+2  3.5  2025-04-23  2  NaN  sklearn
+3  3.5  2025-04-23  2  4.0    keras</pre></div>
+  <div class="cell" data-label="look at column B's type now"><pre class="py">d.info()</pre>
+  <pre class="o">&lt;class 'pandas.core.frame.DataFrame'&gt;
+RangeIndex: 4 entries, 0 to 3
+Data columns (total 5 columns):
+ #   Column  Non-Null Count  Dtype  
+---  ------  --------------  -----  
+ 0   A       4 non-null      float64
+ 1   B       4 non-null      object 
+ 2   C       4 non-null      int64  
+ 3   D       3 non-null      float64
+ 4   E       4 non-null      object 
+dtypes: float64(2), int64(1), object(2)
+memory usage: 200.0+ bytes</pre></div>
+  <div class="note trap"><div class="lbl">Dates come back as text</div><p>A CSV file is just text, so it doesn't remember types. Column B was a date before saving; after <code>read_csv</code> it's <code>object</code> (strings). Numbers are recognised automatically; dates aren't. Ask for them with <code>parse_dates</code>:</p></div>
+  <div class="cell" data-label="extra — tell read_csv which columns are dates"><pre class="py">d = pd.read_csv("data2.csv", parse_dates=["B"])
+d.dtypes</pre>
+  <pre class="o" data-out="expr">A           float64
+B    datetime64[ns]
+C             int64
+D           float64
+E            object
+dtype: object</pre></div>
+  <div class="cell" data-label="describe only covers numeric columns (B and E are left out)"><pre class="py">d.describe()</pre>
+  <pre class="o" data-out="expr">         A                    B    C         D
+count  4.0                    4  4.0  3.000000
+mean   3.5  2025-04-23 00:00:00  2.0  2.333333
+min    3.5  2025-04-23 00:00:00  2.0  1.000000
+25%    3.5  2025-04-23 00:00:00  2.0  1.500000
+50%    3.5  2025-04-23 00:00:00  2.0  2.000000
+75%    3.5  2025-04-23 00:00:00  2.0  3.000000
+max    3.5  2025-04-23 00:00:00  2.0  4.000000
+std    0.0                  NaN  0.0  1.527525</pre></div>
+  <div class="note ok"><div class="lbl">Other formats</div><p>The same pattern works for other formats: <code>pd.read_excel</code> / <code>to_excel</code>, <code>pd.read_json</code>, and <code>pd.read_table</code> for tab-separated files (chapter 8 uses it). <code>read_csv</code> also takes a URL, so you can load a dataset straight from the web.</p></div>
+</section>
+
+<section class="section" id="s-plot">
+  <div class="sec-head"><span class="sec-num">7.8</span><h2>Matplotlib: plotting a DataFrame</h2></div>
+  <p><strong>Matplotlib</strong> is Python's standard plotting library; its <code>pyplot</code> module is imported as <code>plt</code>. pandas uses it behind the scenes, so a DataFrame can plot itself in one call.</p>
+  <div class="cell" data-label="the standard import"><pre class="py">import matplotlib.pyplot as plt</pre></div>
+  <div class="cell" data-label="100 days of random values in 4 columns (randn: mostly between -2 and 2)"><pre class="py">df = pd.DataFrame(np.random.randn(100, 4), index=pd.date_range("20000101", periods=100), columns=list("ABCD"))
+df.head()</pre>
+  <pre class="o" data-out="expr">                   A         B         C         D
+2000-01-01  1.546030  0.690081 -2.045853  0.334467
+2000-01-02 -0.641459 -0.222497 -1.230374  0.205848
+2000-01-03  0.821371 -0.493780 -1.408794 -1.216324
+2000-01-04  1.734299 -0.206790 -0.733189  0.774163
+2000-01-05 -0.777376 -0.414635 -1.145641  0.325040</pre></div>
+  <div class="cell" data-label="one line per column, the dates along the bottom"><pre class="py">df.plot()</pre>
+  <pre class="o" data-out="expr">&lt;AxesSubplot:&gt;</pre>
+  <img class="o-img" src="assets/plots/l7-47-1.png" alt=""></div>
+  <div class="note plain"><div class="lbl">What's the &lt;AxesSubplot:&gt; text?</div><p>As in Jupyter, the value of the cell's last line is printed. Here that's the plot's <em>axes</em> object, which isn't useful. End the line with a semicolon to hide it, as in the next cells. In a script you'd call <code>plt.show()</code> to open the window.</p></div>
+  <div class="cell" data-label="just one column; the ; hides the text output"><pre class="py">df["A"].plot();</pre>
+  <img class="o-img" src="assets/plots/l7-48-1.png" alt=""></div>
+  <div class="cell" data-label="move the legend"><pre class="py">df.plot()
+plt.legend(loc="upper left");</pre>
+  <img class="o-img" src="assets/plots/l7-49-1.png" alt=""></div>
+  <div class="cell" data-label="extra — running totals turn noise into wandering lines"><pre class="py">df.cumsum().plot(title="cumulative sums", figsize=(7, 3));</pre>
+  <img class="o-img" src="assets/plots/l7-50-1.png" alt=""></div>
+</section>
+
+<section class="section" id="s-pyplot">
+  <div class="sec-head"><span class="sec-num">7.9</span><h2>Lines and markers with <code>plt.plot</code></h2></div>
+  <p><code>plt.plot(x, y)</code> draws a line through the points (x[0], y[0]), (x[1], y[1]), …</p>
+  <div class="cell" data-label="a line from (0, 0) to (6, 200)"><pre class="py">x = np.array([0, 6])
+y = np.array([0, 200])
+
+plt.plot(x, y);</pre>
+  <img class="o-img" src="assets/plots/l7-51-1.png" alt=""></div>
+  <div class="cell" data-label="a third argument, the format string: 'x' = markers only, no line"><pre class="py">plt.plot(x, y, 'x');</pre>
+  <img class="o-img" src="assets/plots/l7-52-1.png" alt=""></div>
+  <div class="cell" data-label="four points, joined in order"><pre class="py">x = np.array([1, 2, 6, 8])
+y = np.array([4, 8, 2, 9])
+
+plt.plot(x, y);</pre>
+  <img class="o-img" src="assets/plots/l7-53-1.png" alt=""></div>
+  <div class="cell" data-label="'o' = circles"><pre class="py">plt.plot(x, y, 'o');</pre>
+  <img class="o-img" src="assets/plots/l7-54-1.png" alt=""></div>
+  <div class="cell" data-label="'*--g' = star markers, dashed line, green"><pre class="py">plt.plot(x, y, '*--g');</pre>
+  <img class="o-img" src="assets/plots/l7-55-1.png" alt=""></div>
+  <p>The format string is <strong>marker + line + colour</strong>, each optional, in any order:</p>
+  <div class="table-wrap"><table class="t">
+    <tr><th>marker</th><th>line</th><th>colour</th></tr>
+    <tr><td><code>o</code> circle · <code>*</code> star · <code>.</code> point · <code>x</code> cross · <code>s</code> square · <code>^</code> triangle · <code>+</code> plus · <code>D</code> diamond</td><td><code>-</code> solid · <code>--</code> dashed · <code>:</code> dotted · <code>-.</code> dash-dot</td><td><code>b</code> blue · <code>g</code> green · <code>r</code> red · <code>c</code> cyan · <code>m</code> magenta · <code>y</code> yellow · <code>k</code> black · <code>w</code> white</td></tr>
+  </table></div>
+  <div class="lab" id="lab-fmt">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Build a format string</span></div>
+    <div class="lab-body">
+      <p class="hint">Pick a marker, a line style and a colour. The left plot is a quick sketch; press <b>draw with Matplotlib</b> to have real Matplotlib draw it.</p>
+      <div class="row"><span class="mono" style="font-size:.78rem;min-width:3.6rem">marker</span><span class="seg" id="fm-m" style="flex-wrap:wrap"></span></div>
+      <div class="row"><span class="mono" style="font-size:.78rem;min-width:3.6rem">line</span><span class="seg" id="fm-l" style="flex-wrap:wrap"></span></div>
+      <div class="row"><span class="mono" style="font-size:.78rem;min-width:3.6rem">colour</span><span class="seg" id="fm-c" style="flex-wrap:wrap"></span></div>
+      <div class="row"><span class="mono" style="font-size:.85rem">plt.plot(x, y, <span class="fmt" id="fm-str"></span>)</span><button class="btn primary" id="fm-go">▶ draw with Matplotlib</button><span class="muted" id="fm-status" style="font-size:.85rem"></span></div>
+      <div class="plotbox"><svg id="fm-svg" viewBox="0 0 300 220" aria-label="sketch of the plot"></svg><div id="fm-img"></div></div>
+      <div class="explain" id="fm-exp"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-scatter">
+  <div class="sec-head"><span class="sec-num">7.10</span><h2>Scatter plots and subplots</h2></div>
+  <p>A <strong>scatter plot</strong> draws one dot per row: here column A against column B. It's the standard way to see whether two variables are related.</p>
+  <div class="cell" data-label="A along the bottom, B up the side — random columns, so no pattern"><pre class="py">plt.scatter(df["A"], df["B"]);</pre>
+  <img class="o-img" src="assets/plots/l7-56-1.png" alt=""></div>
+  <p><code>plt.subplot(rows, columns, n)</code> splits the figure into a grid and makes the n-th cell (counting from 1) the active one. Everything you draw next goes there.</p>
+  <div class="cell" data-label="1 row, 2 columns: side by side"><pre class="py">x = np.array([1, 2, 6, 8])
+y = np.array([4, 8, 2, 9])
+
+plt.subplot(1, 2, 1)
+plt.plot(x, y)
+plt.title("plot 1")
+
+x = np.array([5, 22, 3, 5])
+y = np.array([77, 4, 3, 1])
+
+plt.subplot(1, 2, 2)
+plt.plot(x, y)
+plt.title("plot 2");</pre>
+  <img class="o-img" src="assets/plots/l7-57-1.png" alt=""></div>
+  <div class="cell" data-label="2 rows, 1 column: one above the other"><pre class="py">x = np.array([1, 2, 6, 8])
+y = np.array([4, 8, 2, 9])
+
+plt.subplot(2, 1, 1)
+plt.plot(x, y)
+plt.title("plot 1")
+
+x = np.array([5, 22, 3, 5])
+y = np.array([77, 4, 3, 1])
+
+plt.subplot(2, 1, 2)
+plt.plot(x, y)
+plt.title("plot 2");</pre>
+  <img class="o-img" src="assets/plots/l7-58-1.png" alt=""></div>
+  <div class="cell" data-label="extra — a plot people can read: title, axis labels, legend, grid"><pre class="py">days = np.arange(1, 8)
+plt.plot(days, [12, 14, 13, 17, 19, 18, 21], 'o-b', label="shop A")
+plt.plot(days, [10, 11, 15, 14, 13, 16, 15], 's--r', label="shop B")
+plt.title("Sales per day")
+plt.xlabel("day")
+plt.ylabel("sales")
+plt.legend()
+plt.grid(True);</pre>
+  <img class="o-img" src="assets/plots/l7-59-1.png" alt=""></div>
+  <div class="cell" data-label="extra — a histogram and a bar chart"><pre class="py">plt.subplot(1, 2, 1)
+plt.hist(df["A"], bins=15)
+plt.title("histogram of A")
+
+plt.subplot(1, 2, 2)
+plt.bar(["A", "B", "C", "D"], df.abs().mean())
+plt.title("mean size per column")
+plt.tight_layout();</pre>
+  <img class="o-img" src="assets/plots/l7-60-1.png" alt=""></div>
+  <div class="note ok"><div class="lbl">Saving a figure</div><p><code>plt.savefig("figure.png", dpi=150)</code> writes the current figure to a file (PNG, PDF, SVG…). Call it before <code>plt.show()</code>, which clears the figure in a script.</p></div>
+</section>
+
+<section class="section" id="s-quiz">
+  <div class="sec-head"><span class="sec-num">✓</span><h2>Check yourself</h2></div>
+  <div class="quiz" data-id="l7">
+    <div class="quiz-top"><h3>Chapter 7 quiz</h3><span class="quiz-score"></span></div>
+    <div class="q" data-a="1"><div class="q-text">What's the difference between a Series and a DataFrame?</div>
+      <div class="q-opts"><button class="q-opt">A Series is faster</button><button class="q-opt">A Series is one labelled column; a DataFrame is a table of columns sharing an index</button><button class="q-opt">A DataFrame can only hold numbers</button><button class="q-opt">There is none</button></div>
+      <div class="q-fb">Pick one column of a DataFrame (<code>df["B"]</code>) and you get a Series.</div></div>
+    <div class="q" data-a="0"><div class="q-text">What does <code>df.head(3)</code> show?</div>
+      <div class="q-opts"><button class="q-opt">The first 3 rows</button><button class="q-opt">The first 3 columns</button><button class="q-opt">The last 3 rows</button><button class="q-opt">3 random rows</button></div>
+      <div class="q-fb"><code>head</code> = top rows (5 by default), <code>tail</code> = bottom rows.</div></div>
+    <div class="q" data-a="2"><div class="q-text">The index is dates from 15 to 20 June. How many rows does <code>data.loc["2020-06-18":"2020-06-20"]</code> return?</div>
+      <div class="q-opts"><button class="q-opt">2</button><button class="q-opt">1</button><button class="q-opt">3</button><button class="q-opt">An error</button></div>
+      <div class="q-fb">Label slices with <code>loc</code> include the end: the 18th, 19th and 20th. Position slices (<code>data[0:3]</code>, <code>iloc</code>) exclude it.</div></div>
+    <div class="q" data-a="3"><div class="q-text">Which gives the column called <code>"B"</code>?</div>
+      <div class="q-opts"><button class="q-opt"><code>data.loc["B"]</code></button><button class="q-opt"><code>data[1]</code></button><button class="q-opt"><code>data.iloc["B"]</code></button><button class="q-opt"><code>data["B"]</code></button></div>
+      <div class="q-fb"><code>data["B"]</code>, or <code>data.loc[:, "B"]</code>. <code>data.loc["B"]</code> would look for a <em>row</em> labelled B.</div></div>
+    <div class="q" data-a="1"><div class="q-text">Column B has a NaN in every row. What does <code>df.dropna()</code> return?</div>
+      <div class="q-opts"><button class="q-opt">The table without column B</button><button class="q-opt">An empty table</button><button class="q-opt">The table unchanged</button><button class="q-opt">An error</button></div>
+      <div class="q-fb">dropna drops every row with at least one NaN, which is all of them. Use <code>dropna(axis=1)</code> to drop the column instead.</div></div>
+    <div class="q" data-a="0"><div class="q-text">After <code>df1.fillna(0)</code> (not assigned), does <code>df1</code> still have NaNs?</div>
+      <div class="q-opts"><button class="q-opt">Yes: fillna returns a new table</button><button class="q-opt">No</button><button class="q-opt">Only in the first column</button><button class="q-opt">fillna raises an error without assignment</button></div>
+      <div class="q-fb">Write <code>df1 = df1.fillna(0)</code> (or assign one column back) to keep the change.</div></div>
+    <div class="q" data-a="2"><div class="q-text">You saved a DataFrame with a date column using <code>to_csv</code> and read it back with <code>read_csv</code>. What type is the date column now?</div>
+      <div class="q-opts"><button class="q-opt">datetime</button><button class="q-opt">float</button><button class="q-opt">object (text)</button><button class="q-opt">It's missing</button></div>
+      <div class="q-fb">CSV is plain text. Use <code>read_csv(..., parse_dates=["B"])</code> to get dates back.</div></div>
+    <div class="q" data-a="1"><div class="q-text">What does the format string <code>'o--r'</code> draw?</div>
+      <div class="q-opts"><button class="q-opt">A solid red line, no markers</button><button class="q-opt">Red circle markers joined by a dashed line</button><button class="q-opt">Orange dashes</button><button class="q-opt">Red circles, no line</button></div>
+      <div class="q-fb">marker <code>o</code> + line <code>--</code> + colour <code>r</code>.</div></div>
+    <div class="q" data-a="3"><div class="q-text"><code>plt.subplot(2, 1, 2)</code> selects which part of the figure?</div>
+      <div class="q-opts"><button class="q-opt">The right half</button><button class="q-opt">The top half</button><button class="q-opt">Row 2, column 1 of a 2 × 2 grid</button><button class="q-opt">The bottom one of two stacked plots</button></div>
+      <div class="q-fb">2 rows, 1 column, plot number 2: the lower one.</div></div>
+    <div class="q" data-a="0"><div class="q-text">Which plot shows whether two columns are related?</div>
+      <div class="q-opts"><button class="q-opt"><code>plt.scatter(df["A"], df["B"])</code></button><button class="q-opt"><code>df["A"].plot()</code></button><button class="q-opt"><code>plt.hist(df["A"])</code></button><button class="q-opt"><code>df.head()</code></button></div>
+      <div class="q-fb">A scatter plot puts one dot per row at (A, B). A pattern in the dots means a relationship.</div></div>
+    <div class="row"><button class="btn quiz-reset">↺ try again</button></div>
+  </div>
+</section>
+
+<section class="section" id="s-sum">
+  <div class="sec-head"><span class="sec-num">★</span><h2>Summary</h2></div>
+  <div class="summary"><ul>
+    <li><code>import pandas as pd</code>. <code>pd.Series(list)</code> is a labelled column; <code>pd.DataFrame(array or dict, index=…, columns=…)</code> is a table.</li>
+    <li>Look: <code>head()</code>, <code>tail()</code>, <code>shape</code>, <code>columns</code>, <code>index</code>, <code>dtypes</code>, <code>describe()</code>, <code>info()</code>; <code>to_numpy()</code> for a plain array.</li>
+    <li>Select: <code>df["B"]</code> (column), <code>df[0:3]</code> (row positions), <code>df.loc[labels, columns]</code> (label slices include the end), <code>df.iloc[positions]</code>, <code>df[df["A"] &gt; 0.5]</code>.</li>
+    <li>Missing values are <code>NaN</code>: find with <code>isna()</code> / <code>info()</code>, remove with <code>dropna()</code>, replace with <code>fillna(value)</code>. They return copies: assign back.</li>
+    <li>Files: <code>df.to_csv("f.csv", index=False)</code>, <code>pd.read_csv("f.csv", parse_dates=[…])</code>.</li>
+    <li><code>import matplotlib.pyplot as plt</code>. <code>df.plot()</code>; <code>plt.plot(x, y, 'marker line colour')</code>; <code>plt.scatter(x, y)</code>; <code>plt.subplot(rows, cols, n)</code>; <code>title</code>, <code>xlabel</code>, <code>legend</code>.</li>
+  </ul></div>
+</section>
+
+<div id="lec-nav"></div>
+</main>
+<aside class="toc"></aside>
+</div>
+
+<script>
+document.addEventListener('ds:ready', () => {
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = window.DS_ESC, K = window.DS_KERNEL;
+
+  /* ---------- selection painter ---------- */
+  (function () {
+    const DATES = ['2020-06-15', '2020-06-16', '2020-06-17', '2020-06-18', '2020-06-19', '2020-06-20'];
+    const PRE = [
+      ['data["B"]', 'One column by name: a Series.'],
+      ['data[["A", "D"]]', 'A <em>list</em> of names (note the double brackets) gives those columns as a DataFrame.'],
+      ['data[0:3]', 'A slice inside <code>[ ]</code> picks rows by <strong>position</strong>: 0, 1, 2. The end (3) is excluded.'],
+      ['data.loc["2020-06-18"]', 'One row by its label: a Series whose index is the column names.'],
+      ['data.loc["2020-06-18":"2020-06-20", ["A", "D"]]', 'Rows by label, from the 18th <strong>to the 20th inclusive</strong>, and columns A and D.'],
+      ['data.iloc[1:3, 0:2]', '<code>iloc</code> uses positions in both directions, and excludes the end: rows 1–2, columns 0–1 (A, B).'],
+      ['data.iloc[-1]', 'Position −1: the last row.'],
+      ['data[data["A"] > 20]', 'A condition on one column picks whole rows. A is 0, 10, 20, 30, 40, 50, so the rows with A above 20 are rows 3, 4 and 5.'],
+      ['data.loc["2020-06-17", "C"]', 'A row label and a column name: a single value. 22 = row 2, column C.'],
+      ['data.loc[:, "B":"C"]', 'Every row (<code>:</code>), and the columns from B to C. Label slices include the end, so C is in.']
+    ];
+    $('#ps-pre').innerHTML = '<span class="seg" style="flex-wrap:wrap">' + PRE.map((p, i) => `<button class="btn" data-i="${i}">${esc(p[0])}</button>`).join('') + '</span>';
+    function table(sel) {
+      $('#ps-table').innerHTML = '<tr><th></th>' + 'ABCD'.split('').map(c => `<th>${c}</th>`).join('') + '</tr>' + DATES.map((d, r) => `<tr><th>${d}</th>${[0, 1, 2, 3].map(c => `<td class="${sel.includes(r * 10 + c) ? 'on' : ''}">${r * 10 + c}</td>`).join('')}</tr>`).join('');
+    }
+    async function go() {
+      const e = $('#ps-expr').value.trim(); if (!e) return;
+      const p = PRE.find(x => x[0] === e);
+      $$('#ps-pre .btn').forEach(b => b.classList.toggle('on', PRE[+b.dataset.i][0] === e));
+      $('#ps-out').textContent = 'running…';
+      const code = `import pandas as _pd, numpy as _np, json as _j\n_data = _pd.DataFrame(_np.array([[r * 10 + c for c in range(4)] for r in range(6)]), index=_pd.date_range("20200615", periods=6), columns=list("ABCD"))\ntry:\n    _r = eval(${JSON.stringify(e)}, {"data": _data, "pd": _pd, "np": _np})\n    _v = _np.asarray(_r).ravel() if not _np.isscalar(_r) else _np.array([_r])\n    _sel = sorted(set(int(v) for v in _v if isinstance(v, (int, _np.integer)))) \n    print("@@" + _j.dumps({"ok": True, "repr": repr(_r), "type": type(_r).__name__, "sel": _sel}))\nexcept Exception as _e:\n    print("@@" + _j.dumps({"ok": False, "repr": type(_e).__name__ + ": " + str(_e)}))`;
+      try {
+        const r = await K.run(code);
+        const line = (r.out || '').split('\n').find(l => l.startsWith('@@'));
+        const d = line ? JSON.parse(line.slice(2)) : { ok: false, repr: r.err || 'no result' };
+        $('#ps-out').textContent = d.repr; $('#ps-out').style.color = d.ok ? '' : 'var(--coral)';
+        table(d.ok ? d.sel : []);
+        $('#ps-exp').innerHTML = d.ok ? `<b>${esc(d.type)}.</b> ${p ? p[1] : 'Highlighted: the values that appear in the result.'}` : (e.includes('loc[') && /KeyError/.test(d.repr) ? 'A KeyError: that label isn\'t in the index (or that column name doesn\'t exist). Labels are dates like <code>"2020-06-18"</code>, columns are A–D.' : 'That raised an error. Check the brackets and the labels.');
+      } catch (err) { $('#ps-out').textContent = 'Could not start Python: ' + err.message; }
+    }
+    $$('#ps-pre .btn').forEach(b => b.addEventListener('click', () => { $('#ps-expr').value = PRE[+b.dataset.i][0]; go(); }));
+    $('#ps-go').addEventListener('click', go);
+    $('#ps-expr').addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
+    table([]);
+    $('#ps-out').textContent = '';
+    $('#ps-exp').innerHTML = 'Press <b>select</b>. The first run starts Python and loads pandas, which takes a few seconds.';
+  })();
+
+  /* ---------- drop or fill ---------- */
+  (function () {
+    const N = null;
+    const ROWS = ['06-15', '06-16', '06-17', '06-18', '06-19', '06-20'];
+    const COLS = ['A', 'B', 'C', 'D'];
+    const V = [[N, N, 0.81, 0.65], [0.65, N, 0.96, 0.74], [N, N, N, 0.74], [N, N, N, 0.71], [0.92, N, N, 0.61], [0.82, N, 0.60, 0.74]];
+    const mean = c => { const xs = V.map(r => r[c]).filter(v => v !== N); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : N; };
+    const OPS = [
+      ['original', 'df1', () => ({ rows: ROWS.map((_, i) => i), cols: [0, 1, 2, 3], val: (r, c) => V[r][c] }), 'Column B has no values at all; A and C have gaps; D is complete.'],
+      ['dropna()', 'df1.dropna()', () => ({ rows: ROWS.map((_, i) => i).filter(r => V[r].every(v => v !== N)), cols: [0, 1, 2, 3] }), 'Every row has a NaN (column B is empty in every row), so <strong>every row is dropped</strong>: an empty table. That\'s the surprise in 7.6.'],
+      ['dropna(axis=1)', 'df1.dropna(axis=1)', () => ({ rows: ROWS.map((_, i) => i), cols: [0, 1, 2, 3].filter(c => V.every(r => r[c] !== N)) }), 'Drops <strong>columns</strong> that have a NaN instead of rows. Only D is complete, so only D is left.'],
+      ['dropna(how="all")', 'df1.dropna(how="all")', () => ({ rows: ROWS.map((_, i) => i).filter(r => V[r].some(v => v !== N)), cols: [0, 1, 2, 3] }), 'Drops only rows where <em>every</em> value is missing. None is completely empty (D is always there), so nothing is dropped.'],
+      ['dropna(axis=1, how="all")', 'df1.dropna(axis=1, how="all")', () => ({ rows: ROWS.map((_, i) => i), cols: [0, 1, 2, 3].filter(c => V.some(r => r[c] !== N)) }), 'Drops only completely empty columns: B goes, the rest stay with their gaps. Often the sensible first step.'],
+      ['fillna(0.25)', 'df1.fillna(value=0.25)', () => ({ rows: ROWS.map((_, i) => i), cols: [0, 1, 2, 3], fill: () => 0.25 }), 'Every gap gets the same value. Simple, but 0.25 is an invented number: it can distort averages.'],
+      ['fill with column mean', 'df1.fillna(df1.mean())', () => ({ rows: ROWS.map((_, i) => i), cols: [0, 1, 2, 3], fill: c => mean(c) }), 'Each gap gets its own column\'s average, so the column means don\'t change. B stays empty: it has no values to average.'],
+      ['isna()', 'df1.isna()', () => ({ rows: ROWS.map((_, i) => i), cols: [0, 1, 2, 3], bool: true }), 'True where a value is missing. <code>df1.isna().sum()</code> would count them per column: A 3, B 6, C 3, D 0.']
+    ];
+    $('#nn-ops').innerHTML = OPS.map((o, i) => `<button class="btn" data-i="${i}">${esc(o[0])}</button>`).join('');
+    function draw(i) {
+      const o = OPS[i], s = o[2]();
+      $$('#nn-ops .btn').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+      $('#nn-code').textContent = o[1];
+      const cell = (r, c) => {
+        const v = V[r][c];
+        if (s.bool) return `<td>${v === N ? '<b>True</b>' : 'False'}</td>`;
+        if (v === N && s.fill) { const f = s.fill(c); return f === N ? '<td class="nan">NaN</td>' : `<td class="fill">${f.toFixed(2)}</td>`; }
+        return v === N ? '<td class="nan">NaN</td>' : `<td>${v.toFixed(2)}</td>`;
+      };
+      $('#nn-table').innerHTML = s.rows.length ? '<tr><th></th>' + s.cols.map(c => `<th>${COLS[c]}</th>`).join('') + '</tr>' + s.rows.map(r => `<tr><th>${ROWS[r]}</th>${s.cols.map(c => cell(r, c)).join('')}</tr>`).join('') : '<tr><td style="text-align:left">Empty DataFrame<br>Columns: [A, B, C, D]<br>Index: []</td></tr>';
+      $('#nn-exp').innerHTML = `<b>${s.rows.length} rows × ${s.cols.length} columns.</b> ` + o[3];
+    }
+    $$('#nn-ops .btn').forEach(b => b.addEventListener('click', () => draw(+b.dataset.i)));
+    draw(0);
+  })();
+
+  /* ---------- format string builder ---------- */
+  (function () {
+    const M = [['', 'none'], ['o', 'o circle'], ['*', '* star'], ['x', 'x cross'], ['s', 's square'], ['^', '^ triangle'], ['.', '. point'], ['D', 'D diamond']];
+    const L = [['', 'none'], ['-', '- solid'], ['--', '-- dashed'], [':', ': dotted'], ['-.', '-. dash-dot']];
+    const C = [['', 'default'], ['b', 'b'], ['g', 'g'], ['r', 'r'], ['c', 'c'], ['m', 'm'], ['y', 'y'], ['k', 'k']];
+    const HEX = { '': '#1f77b4', b: '#0000ff', g: '#008000', r: '#ff0000', c: '#00bfbf', m: '#bf00bf', y: '#bfbf00', k: '#000000' };
+    const st = { m: '*', l: '--', c: 'g' };
+    const seg = (id, arr, key) => { $(id).innerHTML = arr.map(a => `<button class="btn" data-v="${esc(a[0])}">${esc(a[1])}</button>`).join(''); $$(id + ' .btn').forEach(b => b.addEventListener('click', () => { st[key] = b.dataset.v; draw(); })); };
+    seg('#fm-m', M, 'm'); seg('#fm-l', L, 'l'); seg('#fm-c', C, 'c');
+    const X = [1, 2, 6, 8], Y = [4, 8, 2, 9];
+    const fmt = () => st.m + st.l + st.c;
+    function draw() {
+      [['#fm-m', 'm'], ['#fm-l', 'l'], ['#fm-c', 'c']].forEach(([id, k]) => $$(id + ' .btn').forEach(b => b.classList.toggle('on', b.dataset.v === st[k])));
+      const f = fmt();
+      $('#fm-str').textContent = `'${f}'`;
+      const line = st.l || (st.m ? '' : '-');
+      const px = x => 30 + (x - 1) / 7 * 250, py = y => 195 - (y - 2) / 7 * 170;
+      const col = HEX[st.c];
+      const dash = { '-': '', '--': '8 5', ':': '2 4', '-.': '8 4 2 4' }[line];
+      let svg = '<line x1="25" y1="200" x2="290" y2="200" stroke="#999"/><line x1="25" y1="15" x2="25" y2="200" stroke="#999"/>';
+      if (line) svg += `<polyline points="${X.map((x, i) => px(x) + ',' + py(Y[i])).join(' ')}" fill="none" stroke="${col}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
+      X.forEach((x, i) => {
+        const cx = px(x), cy = py(Y[i]);
+        const mk = {
+          o: `<circle cx="${cx}" cy="${cy}" r="5" fill="${col}"/>`, '.': `<circle cx="${cx}" cy="${cy}" r="2.5" fill="${col}"/>`,
+          s: `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10" fill="${col}"/>`, D: `<rect x="${cx - 4.5}" y="${cy - 4.5}" width="9" height="9" fill="${col}" transform="rotate(45 ${cx} ${cy})"/>`,
+          x: `<path d="M${cx - 5} ${cy - 5} L${cx + 5} ${cy + 5} M${cx - 5} ${cy + 5} L${cx + 5} ${cy - 5}" stroke="${col}" stroke-width="2"/>`,
+          '^': `<polygon points="${cx},${cy - 6} ${cx - 6},${cy + 5} ${cx + 6},${cy + 5}" fill="${col}"/>`,
+          '*': `<polygon points="${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 2.8 : 7; return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ')}" fill="${col}"/>`
+        }[st.m];
+        if (mk) svg += mk;
+      });
+      $('#fm-svg').innerHTML = svg;
+      $('#fm-img').innerHTML = '';
+      $('#fm-exp').innerHTML = (f === '' ? 'An empty format string: Matplotlib\'s default, a solid line in its first colour (blue).' : `marker <b>${st.m ? esc(st.m) : 'none'}</b> · line <b>${st.l ? esc(st.l) : (st.m ? 'none' : 'solid (default)')}</b> · colour <b>${st.c || 'default'}</b>.`) + (st.m && !st.l ? ' With a marker and no line style, Matplotlib draws <em>only</em> the markers.' : '');
+    }
+    $('#fm-go').addEventListener('click', async () => {
+      $('#fm-status').textContent = 'drawing…';
+      try {
+        const r = await K.run(`import matplotlib.pyplot as plt\nimport numpy as np\nx = np.array([1, 2, 6, 8])\ny = np.array([4, 8, 2, 9])\nplt.figure(figsize=(3.75, 2.75))\nplt.plot(x, y, ${JSON.stringify(fmt())});`);
+        if (r.err) $('#fm-img').innerHTML = `<pre class="flow-out" style="color:var(--coral)">${esc(r.err)}</pre>`;
+        else if (r.imgs && r.imgs.length) $('#fm-img').innerHTML = `<img src="data:image/png;base64,${r.imgs[0]}" alt="the plot drawn by Matplotlib">`;
+      } catch (e) { $('#fm-img').textContent = 'Could not start Python: ' + e.message; }
+      finally { $('#fm-status').textContent = ''; }
+    });
+    draw();
+  })();
+});
+</script>
+</body>
+</html>

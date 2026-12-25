@@ -1,4 +1,4 @@
-/* DS588 Advanced Programming for Data Science — "annotated notebook" theme */
+/* Advanced Programming for Data Science — "annotated notebook" theme */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
   --bg:#f5f4ef;
@@ -336,3 +336,19 @@ pre.static .static-lbl{display:block;font-size:.66rem;text-transform:uppercase;l
 .lab textarea.code{width:100%;font-family:var(--f-mono);font-size:.84rem;line-height:1.55;background:var(--code-bg);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:.6rem .8rem;resize:vertical;tab-size:4}
 @media (max-width:640px){ .sort-q{grid-template-columns:1fr} }
 @media (max-width:900px){ .topbar .brand .t{display:none} }
+
+/* figures drawn by cells (matplotlib) */
+.cell .out .imgs{padding:.35rem .9rem .6rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end}
+.cell .out .imgs img{max-width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:6px}
+.cell img.o-img{display:none}
+/* chapter links in the top bar: "Ch" then numbers */
+.topbar .links{align-items:center}
+.topbar .links .chs{display:flex;align-items:center;gap:.05rem}
+.topbar .links .chs .chl{font-family:var(--f-mono);font-size:.7rem;color:#7f909f;padding:0 .25rem 0 .35rem}
+.topbar .links .chs a{padding:.3rem .42rem;min-width:1.6rem;text-align:center}
+@media (max-width:480px){
+  .topbar{gap:.3rem}
+  .topbar .links .chs .chl{display:none}
+  .topbar .links a{padding:.3rem .32rem}
+  .topbar .links .chs a{padding:.3rem .2rem;min-width:1.15rem}
+}

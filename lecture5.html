@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch 5 · Benchmarking &amp; Profiling — Advanced Programming for Data Science</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=5">
+<script src="assets/site.js?v=4"></script>
+</head>
+<body data-page="l5">
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow">chapter 5 <b>·</b> benchmarking &amp; profiling</div>
+      <h1>Measure first. <span class="u">Then</span> make it fast.</h1>
+      <p class="lead">Guessing which part of a program is slow is usually wrong. <strong>Benchmarking</strong> measures how long code takes, so you can compare two versions. <strong>Profiling</strong> looks inside a run and shows which functions the time goes to. You'll time code with <code>time.perf_counter()</code>, build a reusable benchmark function and a <code>with</code> block, use <code>timeit</code>, and read a <code>cProfile</code> report. The chapter ends with a map of the data science libraries the rest of the site uses.</p>
+      <div class="tags"><span>benchmarking</span><span>time.perf_counter</span><span>repeat &amp; average</span><span>context manager</span><span>timeit</span><span>profiling</span><span>cProfile</span><span>tottime vs cumtime</span><span>data science libraries</span></div>
+      <div class="meta"><span><b>Builds on:</b> functions and <code>*args</code>, classes and dunder methods (chapter 2), decorators (chapter 3)</span><span><b>Hands-on:</b> 27 live cells · 3 labs · quiz</span></div>
+    </div>
+    <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> import timeit<br><span class="p">&gt;&gt;&gt;</span> timeit.timeit('[i*i for i in range(1000)]',<br><span class="p">...</span>               number=1000)<br><span class="o">0.0412</span><br><span class="p">&gt;&gt;&gt;</span> import cProfile<br><span class="p">&gt;&gt;&gt;</span> cProfile.run('main()')<br><span class="o">  100385 function calls in 0.061 seconds</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
+  </div>
+</header>
+
+<div class="page">
+<main class="content">
+
+<section class="section" id="s-why">
+  <div class="sec-head"><span class="sec-num">5.1</span><h2>What benchmarking is, and why bother</h2></div>
+  <p><strong>Benchmarking</strong> is a systematic way of evaluating software's performance by measuring how it carries out a specific task. For code, that mostly means <strong>execution time</strong>: how many seconds does this function, this loop, this whole script take?</p>
+  <p>The main reason to benchmark is to <strong>improve performance</strong>. Measuring tells you where the <strong>bottlenecks</strong> are, the few places where the time really goes, so you can spend your optimisation effort on the parts of the code that matter instead of the parts you happen to suspect.</p>
+  <p>Skipping it has costs that pile up, both while you develop and in the finished software:</p>
+  <div class="grid">
+    <div class="obj"><div class="ty"><b>performance issues</b></div><div class="bd">Slow code ships because nobody measured it.</div></div>
+    <div class="obj"><div class="ty"><b>resource inefficiency</b></div><div class="bd">More CPU, memory and money than the job needs.</div></div>
+    <div class="obj"><div class="ty"><b>scalability problems</b></div><div class="bd">Fine on 1,000 rows, unusable on 10 million.</div></div>
+    <div class="obj"><div class="ty"><b>poor user experience</b></div><div class="bd">Waiting, lag, timeouts.</div></div>
+    <div class="obj"><div class="ty"><b>long-term costs</b></div><div class="bd">Performance problems are harder and costlier to fix later.</div></div>
+  </div>
+  <div class="note plain"><div class="lbl">In plain English</div><p>Benchmarking is a stopwatch: <em>how long does it take?</em> Profiling, later in this chapter, is an X-ray: <em>where inside does the time go?</em> You use the stopwatch to know whether there's a problem (and whether your fix helped), and the X-ray to find what to fix.</p></div>
+</section>
+
+<section class="section" id="s-perf">
+  <div class="sec-head"><span class="sec-num">5.2</span><h2>Timing code with <code>time.perf_counter()</code></h2></div>
+  <p>The simplest benchmark: read a clock before the code, read it again after, subtract. Use <code>time.perf_counter()</code> for this. It's a clock made for measuring short durations: the most precise clock Python has, and it never jumps backwards. The number it returns means nothing by itself; only the <em>difference</em> between two readings does.</p>
+  <div class="cell" data-label="time one task"><pre class="py">import time
+
+start_time = time.perf_counter()
+data = [i*i for i in range(300000)]
+end_time = time.perf_counter()
+
+task_duration = end_time - start_time
+print(f'This task took {task_duration} seconds')</pre>
+  <pre class="o">This task took 0.09027340000000006 seconds</pre></div>
+  <div class="note plain"><div class="lbl">About the numbers on this page</div><p>Every timing here was measured by the Python running in a browser, which is a few times slower than Python installed on a computer. Run a cell again and you'll get a slightly different number each time. Compare timings with each other, not with your own machine's.</p></div>
+  <div class="cell" data-label="extra — the number on its own means nothing, only the difference does"><pre class="py">print(time.perf_counter())   # seconds since some arbitrary starting point
+print(time.perf_counter())</pre>
+  <pre class="o">5.1466183
+5.1467651</pre></div>
+  <div class="note key"><div class="lbl">Why not <code>time.time()</code>?</div><p><code>time.time()</code> is the wall clock (the date and time). It can jump when the computer syncs its clock, and on some systems it only ticks every few milliseconds. <code>perf_counter()</code> is built for exactly this job: high resolution and steady. Use <code>time.time()</code> for timestamps, <code>perf_counter()</code> for durations.</p></div>
+</section>
+
+<section class="section" id="s-func">
+  <div class="sec-head"><span class="sec-num">5.3</span><h2>A reusable benchmark function</h2></div>
+  <p>Writing start/end/subtract around everything gets old fast. Functions are objects in Python, so you can pass the function you want to time <em>into</em> another function, along with its arguments. <code>*args</code> collects however many arguments there are and passes them on.</p>
+  <div class="cell" data-label="benchmark any function with any arguments"><pre class="py">def benchmark(fun, *args):
+    start_time = time.perf_counter()
+    fun(*args)
+    end_time = time.perf_counter()
+    task_duration = end_time - start_time
+    print(f'This task took {task_duration} seconds')</pre></div>
+  <div class="cell" data-label="a task to time"><pre class="py">def task(n):
+    print(n)
+    data = [i * i for i in range(300000)]</pre></div>
+  <div class="cell" data-label="pass the function itself — task, not task()"><pre class="py">benchmark(task, "Hello")</pre>
+  <pre class="o">Hello
+This task took 0.10974899999999987 seconds</pre></div>
+  <div class="note trap"><div class="lbl">task, not task()</div><p><code>benchmark(task, "Hello")</code> passes the function. <code>benchmark(task("Hello"))</code> would <em>call</em> it first (untimed) and pass its result, <code>None</code>, so <code>benchmark</code> would then try to call <code>None</code> and fail.</p></div>
+  <div class="cell" data-label="extra — a version that also hands back the function's result"><pre class="py">def benchmark2(fun, *args, **kwargs):
+    start = time.perf_counter()
+    result = fun(*args, **kwargs)
+    print(f'{fun.__name__} took {time.perf_counter() - start:.4f} s')
+    return result
+
+total = benchmark2(sum, range(1_000_000))
+total</pre>
+  <pre class="o">sum took 0.3202 s
+499999500000</pre></div>
+</section>
+
+<section class="section" id="s-repeat">
+  <div class="sec-head"><span class="sec-num">5.4</span><h2>Repeat it, then average</h2></div>
+  <p>One measurement is noisy. Other programs, the operating system, caches and the CPU changing speed all nudge the result. Run the same task several times and look at all the numbers, or at least their average:</p>
+  <div class="cell" data-label="run the task n_repeat times"><pre class="py">def repeated_benchmark(fun, n_repeat, *args):
+    t = list()
+    for x in range(n_repeat):
+        start_time = time.perf_counter()
+        fun(*args)
+        end_time = time.perf_counter()
+        task_duration = end_time - start_time
+        t.append(task_duration)
+        print(f'This run {x+1} took {task_duration} seconds')
+
+    avg_duration = sum(t)/n_repeat
+    print(f'This task took an average of {avg_duration} seconds')</pre></div>
+  <div class="cell" data-label="five runs of the same task"><pre class="py">repeated_benchmark(task, 5, "Python")</pre>
+  <pre class="o">Python
+This run 1 took 0.10400740000000042 seconds
+Python
+This run 2 took 0.10568440000000034 seconds
+Python
+This run 3 took 0.10468589999999978 seconds
+Python
+This run 4 took 0.10399419999999981 seconds
+Python
+This run 5 took 0.1071061999999996 seconds
+This task took an average of 0.10509561999999999 seconds</pre></div>
+  <p>Same code, same input, five different times. That spread is why a single timing can't tell you that one version is 5% faster than another.</p>
+  <div class="cell" data-label="extra — summarise the runs: fastest, average, spread"><pre class="py">import statistics
+
+runs = []
+for _ in range(7):
+    start = time.perf_counter()
+    [i * i for i in range(100000)]
+    runs.append(time.perf_counter() - start)
+
+print(f"fastest {min(runs):.4f} s   mean {statistics.mean(runs):.4f} s   stdev {statistics.stdev(runs):.4f} s")</pre>
+  <pre class="o">fastest 0.0363 s   mean 0.0373 s   stdev 0.0013 s</pre></div>
+  <div class="note ok"><div class="lbl">Fastest or average?</div><p>Both are common. The <strong>average</strong> describes a typical run. The <strong>fastest</strong> run is the one least disturbed by everything else on the machine, so it's the best estimate of what the code itself costs. That's why <code>timeit</code>'s documentation suggests looking at the minimum. Whatever you pick, compare like with like.</p></div>
+</section>
+
+<section class="section" id="s-with">
+  <div class="sec-head"><span class="sec-num">5.5</span><h2>A benchmark you can wrap around any block: <code>with</code></h2></div>
+  <p>A function can only time a function. To time <em>any block of code</em>, make a <strong>context manager</strong>: a class with two special methods. A <code>with</code> statement calls <code>__enter__</code> when the block starts and <code>__exit__</code> when it ends, even if the block raises an error. Those are exactly the two moments a stopwatch needs.</p>
+  <pre class="static hl-py">with Benchmark('TestTask'):    # 1. calls Benchmark('TestTask').__enter__()
+    task('Python')              # 2. runs the block
+                                # 3. calls __exit__(...) — always, even after an exception</pre>
+  <p>Here's a first attempt. Read it carefully before you run it. <strong>It has a bug.</strong></p>
+  <div class="cell" data-label="first attempt — one variable is in the wrong place"><pre class="py">class Benchmark(object):
+    def __init__(self, name):
+        self.name = name
+
+    def __enter__(self):
+        start_time = time.perf_counter()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        end_time = time.perf_counter()
+        task_duration = end_time - start_time
+        print(f'This {self.name} took {task_duration} seconds')
+        return False</pre></div>
+  <div class="cell" data-label="the task takes a fraction of a second… does the timer agree?"><pre class="py">with Benchmark('TestTask'):
+    task('Python')</pre>
+  <pre class="o">Python
+This TestTask took 1.5825250999999998 seconds</pre></div>
+  <div class="note trap"><div class="lbl">What went wrong</div><p>In <code>__enter__</code>, <code>start_time</code> is a <strong>local variable</strong>: it disappears the moment <code>__enter__</code> returns. So which <code>start_time</code> does <code>__exit__</code> use? Python looks for a local one, finds none, and then finds the <em>global</em> <code>start_time</code> left over from the first cell in 5.2. The "duration" is really the time since you ran that cell. If you hadn't run it, you'd get <code>NameError: name 'start_time' is not defined</code>, which is a more honest result.</p><p>The fix: store the value <strong>on the object</strong>, as <code>self.start_time</code>. Then both methods share it.</p></div>
+  <div class="cell" data-label="fixed — keep the start time on self"><pre class="py">class Benchmark(object):
+    def __init__(self, name):
+        self.name = name
+
+    def __enter__(self):
+        self.start_time = time.perf_counter()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        task_duration = time.perf_counter() - self.start_time
+        print(f'This {self.name} took {task_duration} seconds')
+        return False      # False = don't swallow an exception from the block
+
+with Benchmark('TestTask'):
+    task('Python')</pre>
+  <pre class="o">Python
+This TestTask took 0.12035039999999952 seconds</pre></div>
+  <p><code>__exit__</code> receives three values describing any exception raised inside the block (all <code>None</code> if there wasn't one). Returning <code>False</code> means "let the exception carry on as normal": the timer reports, and the error still reaches you.</p>
+  <div class="cell" data-label="extra — the timer still reports when the block fails"><pre class="py">try:
+    with Benchmark('risky block'):
+        x = [i for i in range(100000)]
+        1 / 0
+except ZeroDivisionError:
+    print("...and the error still came through")</pre>
+  <pre class="o">This risky block took 0.013228699999999982 seconds
+...and the error still came through</pre></div>
+  <div class="cell" data-label="extra — the same stopwatch as a decorator (chapter 3)"><pre class="py">import functools
+
+def timed(fun):
+    @functools.wraps(fun)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = fun(*args, **kwargs)
+        print(f'{fun.__name__} took {time.perf_counter() - start:.4f} s')
+        return result
+    return wrapper
+
+@timed
+def squares(n):
+    return [i * i for i in range(n)]
+
+len(squares(200000))</pre>
+  <pre class="o">squares took 0.0538 s
+200000</pre></div>
+  <div class="table-wrap"><table class="t">
+    <tr><th>tool</th><th>times</th><th>use it when</th></tr>
+    <tr><td><code>benchmark(fun, *args)</code></td><td>one function call</td><td>you want a quick number for a function</td></tr>
+    <tr><td><code>with Benchmark('name'):</code></td><td>any block of code</td><td>the code you want to time isn't one function</td></tr>
+    <tr><td><code>@timed</code></td><td>every call of a function</td><td>you want a function to always report its time</td></tr>
+  </table></div>
+</section>
+
+<section class="section" id="s-timeit">
+  <div class="sec-head"><span class="sec-num">5.6</span><h2>The <code>timeit</code> module</h2></div>
+  <p>Python ships with a module made for benchmarking small pieces of code: <code>timeit</code>. You give it the code <strong>as a string</strong> and how many times to run it. It runs the code that many times and returns the <strong>total</strong> time in seconds. Running a tiny statement thousands of times turns a duration too short to measure into one you can.</p>
+  <div class="cell" data-label="run a statement 1,000 times; the result is the total"><pre class="py">import timeit
+
+time1 = timeit.timeit('[i*i for i in range(1000)]', number=1000)
+print(f'took {time1} seconds')</pre>
+  <pre class="o">took 0.30408740000000023 seconds</pre></div>
+  <div class="cell" data-label="the same with i*2 — is it really different?"><pre class="py">time2 = timeit.timeit('[i*2 for i in range(1000)]', number=1000)
+print(f'took {time2} seconds')</pre>
+  <pre class="o">took 0.32799200000000006 seconds</pre></div>
+  <div class="note key"><div class="lbl">Total, not per run</div><p>With <code>number=1000</code> the result is the time for all 1,000 runs. One run took about a thousandth of it. Try it: <code>time1 / 1000</code>. Also, <code>i*i</code> and <code>i*2</code> cost almost the same: when two results are this close, the difference you see is mostly noise. Run both cells again and the "winner" may swap.</p></div>
+  <div class="cell" data-label="extra — setup code runs once and isn't timed"><pre class="py">t_list = timeit.timeit('99999 in data', setup='data = list(range(100000))', number=200)
+t_set  = timeit.timeit('99999 in data', setup='data = set(range(100000))',  number=200)
+print(f"list: {t_list:.4f} s    set: {t_set:.6f} s")</pre>
+  <pre class="o">list: 1.1363 s    set: 0.000072 s</pre></div>
+  <div class="cell" data-label="extra — time your own function: pass it, or use globals=globals()"><pre class="py">def squares_loop(n):
+    out = []
+    for i in range(n):
+        out.append(i * i)
+    return out
+
+print(timeit.timeit(lambda: squares_loop(1000), number=1000))
+print(timeit.timeit('squares_loop(1000)', globals=globals(), number=1000))</pre>
+  <pre class="o">0.3441767999999996
+0.3713443000000005</pre></div>
+  <div class="cell" data-label="extra — timeit.repeat: several totals at once, take the min"><pre class="py">totals = timeit.repeat('[i*i for i in range(1000)]', number=1000, repeat=5)
+print([round(t, 4) for t in totals])
+print("best:", min(totals))</pre>
+  <pre class="o">[0.3118, 0.3182, 0.346, 0.3379, 0.3336]
+best: 0.31180200000000013</pre></div>
+  <div class="note ok"><div class="lbl">In Jupyter: <code>%timeit</code></div><p>Jupyter and IPython add a shortcut: <code>%timeit [i*i for i in range(1000)]</code> picks the number of runs for you and prints the mean and spread. It's a notebook feature, not Python, so it won't work in a <code>.py</code> script (or on this page). In a script, use <code>timeit.timeit</code>.</p></div>
+  <div class="lab" id="lab-race">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Race two snippets with timeit</span></div>
+    <div class="lab-body">
+      <p class="hint">Pick a pair or write your own. Each snippet is run <b>number</b> times, and that is repeated <b>repeat</b> times. The bars show the fastest repeat, divided by <b>number</b>: the time for one run. It's real Python, running in your browser.</p>
+      <div class="row" id="rc-pre"></div>
+      <div class="row"><label class="mono" style="font-size:.78rem;min-width:4.5rem">setup</label><input class="txt" id="rc-setup" style="flex:1;min-width:12rem" spellcheck="false"></div>
+      <div class="row"><label class="mono" style="font-size:.78rem;min-width:4.5rem">A</label><textarea class="code" id="rc-a" rows="2" spellcheck="false" style="flex:1"></textarea></div>
+      <div class="row"><label class="mono" style="font-size:.78rem;min-width:4.5rem">B</label><textarea class="code" id="rc-b" rows="2" spellcheck="false" style="flex:1"></textarea></div>
+      <div class="row"><span class="mono" style="font-size:.78rem">number</span><input class="txt" id="rc-n" value="1000" size="6"><span class="mono" style="font-size:.78rem">repeat</span><input class="txt" id="rc-r" value="5" size="3"><button class="btn primary" id="rc-go">▶ race</button><span class="muted" id="rc-status" style="font-size:.85rem"></span></div>
+      <div class="bars" id="rc-bars"></div>
+      <div class="explain" id="rc-exp">Pick a pair and press <b>race</b>.</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-prof">
+  <div class="sec-head"><span class="sec-num">5.7</span><h2>What profiling is</h2></div>
+  <p><strong>Profiling</strong> shows how a program behaves while it runs, so you can make it faster, leaner and use resources better. A profiler watches a run and collects data such as:</p>
+  <div class="grid">
+    <div class="obj"><div class="ty"><b>CPU usage</b></div><div class="bd">where the processor time goes</div></div>
+    <div class="obj"><div class="ty"><b>memory usage</b></div><div class="bd">how much is allocated, and by what</div></div>
+    <div class="obj"><div class="ty"><b>function call times</b></div><div class="bd">how often each function runs and how long it takes</div></div>
+    <div class="obj"><div class="ty"><b>I/O operations</b></div><div class="bd">time spent reading files, network, disk</div></div>
+    <div class="obj"><div class="ty"><b>call graphs</b></div><div class="bd">which function calls which</div></div>
+  </div>
+  <p>With that data you decide where to focus. Profiling helps with:</p>
+  <ul>
+    <li><strong>Performance optimisation</strong>: find the slow parts.</li>
+    <li><strong>Resource management</strong>: see what eats memory or CPU.</li>
+    <li><strong>Prioritising improvements</strong>: fix the biggest cost first.</li>
+    <li><strong>Reducing overhead</strong>: it reveals unnecessary function calls, repeated work and inefficient algorithms.</li>
+    <li><strong>A better user experience</strong>: shorter loading times, no lag, smoother interaction.</li>
+  </ul>
+</section>
+
+<section class="section" id="s-cprofile">
+  <div class="sec-head"><span class="sec-num">5.8</span><h2><code>cProfile</code>: who called what, how often, how long</h2></div>
+  <p>Python's built-in profiler is <code>cProfile</code>. The quickest way to use it is <code>cProfile.run('some code')</code>: it runs the code (given as a string, like <code>timeit</code>) and prints a table with one row per function that was called.</p>
+  <div class="cell" data-label="import the profiler"><pre class="py">import cProfile</pre></div>
+  <div class="cell" data-label="three small functions and a loop that calls them"><pre class="py">def foo():
+    print("FOO")
+def bar():
+    print("BAR")
+def fooBar():
+    print("foobar")
+
+def lotOfLoops():
+    for i in range(20):
+        if i % 2 == 0:
+            foo()
+        elif i % 2 != 0:
+            bar()
+        if i % 5 == 0:
+            fooBar()</pre></div>
+  <div class="cell" data-label="profile it — the prints come first, then the table"><pre class="py">cProfile.run('lotOfLoops()')</pre>
+  <pre class="o">FOO
+foobar
+BAR
+FOO
+BAR
+FOO
+BAR
+foobar
+FOO
+BAR
+FOO
+BAR
+FOO
+foobar
+BAR
+FOO
+BAR
+FOO
+BAR
+foobar
+FOO
+BAR
+FOO
+BAR
+         52 function calls in 0.000 seconds
+
+   Ordered by: standard name
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       10    0.000    0.000    0.000    0.000 &lt;cell&gt;:1(foo)
+       10    0.000    0.000    0.000    0.000 &lt;cell&gt;:3(bar)
+        4    0.000    0.000    0.000    0.000 &lt;cell&gt;:5(fooBar)
+        1    0.000    0.000    0.000    0.000 &lt;cell&gt;:8(lotOfLoops)
+        1    0.000    0.000    0.000    0.000 &lt;string&gt;:1(&lt;module&gt;)
+        1    0.000    0.000    0.000    0.000 {built-in method builtins.exec}
+       24    0.000    0.000    0.000    0.000 {built-in method builtins.print}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}</pre></div>
+  <p>Look at the <code>ncalls</code> column. <code>foo</code> ran 10 times (the even numbers), <code>bar</code> 10 times (the odd ones), <code>fooBar</code> 4 times (0, 5, 10, 15) and the built-in <code>print</code> 24 times. You can check a profile by counting like this. Here's what every column means:</p>
+  <div class="table-wrap"><table class="t">
+    <tr><th>column</th><th>means</th></tr>
+    <tr><td class="mono">ncalls</td><td>how many times the function was called (<code>3/1</code> means 3 calls, 1 of them not recursive)</td></tr>
+    <tr><td class="mono">tottime</td><td>time spent <strong>inside this function itself</strong>, not counting the functions it called</td></tr>
+    <tr><td class="mono">percall</td><td><code>tottime / ncalls</code></td></tr>
+    <tr><td class="mono">cumtime</td><td><strong>cumulative</strong> time: this function <em>plus</em> everything it called</td></tr>
+    <tr><td class="mono">percall</td><td><code>cumtime / ncalls</code> (the second percall column)</td></tr>
+    <tr><td class="mono">filename:lineno(function)</td><td>where the function is defined (built-ins show in <code>{…}</code>)</td></tr>
+  </table></div>
+  <p>A more realistic case: <code>main</code> does almost nothing itself and hands the heavy work to <code>work</code>.</p>
+  <div class="cell" data-label="main calls work, work does the math"><pre class="py">import math
+def work():
+    data = [math.sqrt(i) for i in range(100000)]
+
+def main():
+    print("Main is running")
+    work()
+    print("Main is done")
+
+cProfile.run('main()')</pre>
+  <pre class="o">Main is running
+Main is done
+         100007 function calls in 0.201 seconds
+
+   Ordered by: standard name
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.087    0.087    0.193    0.193 &lt;cell&gt;:2(work)
+        1    0.007    0.007    0.201    0.201 &lt;cell&gt;:5(main)
+        1    0.000    0.000    0.201    0.201 &lt;string&gt;:1(&lt;module&gt;)
+        1    0.000    0.000    0.201    0.201 {built-in method builtins.exec}
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.print}
+   100000    0.106    0.000    0.106    0.000 {built-in method math.sqrt}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}</pre></div>
+  <div class="note key"><div class="lbl">tottime vs cumtime</div><p><code>main</code> has a big <strong>cumtime</strong> (it's on the call stack for the whole run) but a tiny <strong>tottime</strong>: it does almost nothing itself. <code>work</code>'s own time is in its list comprehension. And <code>math.sqrt</code> has <code>ncalls</code> 100000: a cheap function called a huge number of times can add up. To find <em>what to optimise</em>, look for large <strong>tottime</strong>. To see <em>which part of the program</em> is slow, follow large <strong>cumtime</strong> from the top down.</p></div>
+  <div class="cell" data-label="extra — sort the table so the expensive rows come first"><pre class="py">cProfile.run('main()', sort='tottime')</pre>
+  <pre class="o">Main is running
+Main is done
+         100007 function calls in 0.192 seconds
+
+   Ordered by: internal time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   100000    0.100    0.000    0.100    0.000 {built-in method math.sqrt}
+        1    0.084    0.084    0.184    0.184 &lt;cell&gt;:2(work)
+        1    0.009    0.009    0.192    0.192 &lt;cell&gt;:5(main)
+        1    0.000    0.000    0.192    0.192 {built-in method builtins.exec}
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.print}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.192    0.192 &lt;string&gt;:1(&lt;module&gt;)</pre></div>
+  <div class="cell" data-label="extra — pstats: save the profile, then show just the top rows"><pre class="py">import pstats
+
+profiler = cProfile.Profile()
+profiler.enable()
+main()
+profiler.disable()
+
+# the ; at the end hides the Stats object the call returns (as in Jupyter)
+pstats.Stats(profiler).sort_stats('cumulative').print_stats(4);</pre>
+  <pre class="o">Main is running
+Main is done
+         100005 function calls in 0.195 seconds
+
+   Ordered by: cumulative time
+   List reduced from 5 to 4 due to restriction &lt;4&gt;
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.006    0.006    0.195    0.195 &lt;cell&gt;:5(main)
+        1    0.086    0.086    0.189    0.189 &lt;cell&gt;:2(work)
+   100000    0.102    0.000    0.102    0.000 {built-in method math.sqrt}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}</pre></div>
+  <div class="note ok"><div class="lbl">From the command line</div><p>You can profile a whole script without changing it: <code>python -m cProfile -s cumtime my_script.py</code>. The <code>-s</code> option sorts the table (by <code>cumtime</code>, <code>tottime</code>, <code>ncalls</code>…).</p></div>
+  <div class="lab" id="lab-prof">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Read a profile: what would you speed up first?</span></div>
+    <div class="lab-body">
+      <p class="hint">A program loads 10,000 lines from a file, cleans them, computes statistics and prints a report. This is its profile. Sort it different ways, then <b>click the function you'd optimise first</b>.</p>
+      <pre class="static hl-py" style="margin:.3rem 0 .6rem">def main():
+    rows = load("sales.csv")      # read 10,000 lines
+    rows = clean(rows)            # calls parse() once per line
+    s = stats(rows)               # uses sorted() for the median
+    report(s)</pre>
+      <div class="row"><span class="mono" style="font-size:.78rem">sort by</span><span class="seg" id="pf-sort"><button class="btn" data-k="cum">cumtime</button><button class="btn" data-k="tot">tottime</button><button class="btn" data-k="n">ncalls</button><button class="btn" data-k="name">name</button></span></div>
+      <div class="table-wrap"><table class="tests" id="pf-table"></table></div>
+      <div class="explain" id="pf-exp">Click a row.</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-vs">
+  <div class="sec-head"><span class="sec-num">5.9</span><h2>Benchmarking vs profiling</h2></div>
+  <div class="table-wrap"><table class="t">
+    <tr><th></th><th>benchmarking</th><th>profiling</th></tr>
+    <tr><td><strong>question</strong></td><td>How long does it take?</td><td>Where does the time (or memory) go?</td></tr>
+    <tr><td><strong>measures</strong></td><td>the total time for a piece of code or a whole program to finish a task</td><td>how the code behaves inside: which parts use the most CPU time, memory or I/O</td></tr>
+    <tr><td><strong>typical use</strong></td><td>compare implementations, versions or settings and pick the most efficient</td><td>find the functions worth changing</td></tr>
+    <tr><td><strong>tools here</strong></td><td><code>time.perf_counter</code>, <code>timeit</code></td><td><code>cProfile</code>, <code>pstats</code></td></tr>
+  </table></div>
+  <p>They work best together, in a loop: <strong>benchmark</strong> to see whether the program is too slow, <strong>profile</strong> to find the parts that, if changed, should cut the total time, change those, then <strong>benchmark again</strong> to confirm it actually got faster.</p>
+  <svg class="dia" viewBox="0 0 640 120" role="img" aria-label="benchmark, then profile, then optimise, then benchmark again">
+    <rect class="boxr" x="10" y="35" width="130" height="46" rx="9"/><text x="75" y="63" text-anchor="middle">1 · benchmark</text>
+    <rect class="cls" x="170" y="35" width="130" height="46" rx="9"/><text x="235" y="63" text-anchor="middle">2 · profile</text>
+    <rect class="inst" x="330" y="35" width="130" height="46" rx="9"/><text x="395" y="63" text-anchor="middle">3 · optimise</text>
+    <rect class="boxr" x="490" y="35" width="140" height="46" rx="9"/><text x="560" y="63" text-anchor="middle">4 · benchmark again</text>
+    <path class="arrow" d="M140 58 H166"/><path class="arrow" d="M300 58 H326"/><path class="arrow" d="M460 58 H486"/>
+    <path class="arrow" d="M560 81 V105 H75 V85"/><text x="318" y="100" text-anchor="middle" class="muted" style="font-size:11px">still too slow? go round again</text>
+  </svg>
+  <div class="lab" id="lab-which">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Benchmark or profile?</span></div>
+    <div class="lab-body">
+      <p class="hint">For each situation, pick the tool that answers the question.</p>
+      <div id="wh-list"></div>
+      <div class="row"><span class="stat"><span class="k2">score</span><span class="v" id="wh-score">0 / 0</span></span><button class="btn" id="wh-reset">↺ start again</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-libs">
+  <div class="sec-head"><span class="sec-num">5.10</span><h2>The data science libraries</h2></div>
+  <p>Fast numerical code in Python rarely means clever loops. It means handing the work to libraries whose inner loops are written in C and heavily optimised. These are the main ones, and the rest of this site is about them:</p>
+  <div class="grid">
+    <div class="obj"><div class="ty"><b>numpy</b> · <a href="lecture6.html">chapter 6</a></div><div class="bd">The fundamental package for numerical computing: fast n-dimensional arrays.</div></div>
+    <div class="obj"><div class="ty"><b>scipy</b></div><div class="bd">Scientific Python, built on top of numpy: statistics, optimisation, linear algebra, signal processing.</div></div>
+    <div class="obj"><div class="ty"><b>pandas</b> · <a href="lecture7.html">chapter 7</a></div><div class="bd">Python data analysis: tables (DataFrames) for loading, cleaning and analysing data.</div></div>
+    <div class="obj"><div class="ty"><b>matplotlib</b> · <a href="lecture7.html#s-plot">chapter 7</a></div><div class="bd">The standard plotting library.</div></div>
+    <div class="obj"><div class="ty"><b>scikit-learn</b> · <a href="lecture8.html">chapter 8</a></div><div class="bd">Machine learning: preprocessing, models, evaluation.</div></div>
+    <div class="obj"><div class="ty"><b>keras</b> · <a href="lecture9.html">chapter 9</a></div><div class="bd">Deep learning and neural networks (runs on TensorFlow).</div></div>
+  </div>
+  <div class="cell" data-label="the first four load right here in the browser (the first time takes a while)"><pre class="py">import numpy, scipy, pandas, matplotlib
+for lib in (numpy, scipy, pandas, matplotlib):
+    print(f"{lib.__name__:12} {lib.__version__}")</pre>
+  <pre class="o">numpy        1.26.4
+scipy        1.12.0
+pandas       2.2.0
+matplotlib   3.5.2</pre></div>
+  <div class="cell" data-label="extra — why the libraries matter: the same sum, a Python loop vs numpy"><pre class="py">import numpy as np
+
+values = list(range(1_000_000))
+arr = np.arange(1_000_000)
+
+t_loop = timeit.timeit('total = 0\nfor v in values: total += v', globals=globals(), number=3) / 3
+t_np = timeit.timeit('arr.sum()', globals=globals(), number=3) / 3
+print(f"Python loop: {t_loop:.4f} s   numpy: {t_np:.5f} s   ({t_loop / t_np:.0f}x faster)")</pre>
+  <pre class="o">Python loop: 0.2570 s   numpy: 0.00260 s   (99x faster)</pre></div>
+  <div class="note plain"><div class="lbl">Installing them</div><p>On your own computer: <code>pip install numpy scipy pandas matplotlib scikit-learn</code>, plus <code>pip install tensorflow</code> for Keras (or use the Anaconda distribution, which includes most of them). In Google Colab they're all preinstalled.</p></div>
+</section>
+
+<section class="section" id="s-quiz">
+  <div class="sec-head"><span class="sec-num">✓</span><h2>Check yourself</h2></div>
+  <div class="quiz" data-id="l5">
+    <div class="quiz-top"><h3>Chapter 5 quiz</h3><span class="quiz-score"></span></div>
+    <div class="q" data-a="1"><div class="q-text">Which function should you use to measure how long a piece of code takes?</div>
+      <div class="q-opts"><button class="q-opt"><code>time.time()</code></button><button class="q-opt"><code>time.perf_counter()</code></button><button class="q-opt"><code>time.sleep()</code></button><button class="q-opt"><code>datetime.now()</code></button></div>
+      <div class="q-fb"><code>perf_counter()</code> is the high-resolution, steady clock meant for durations. Subtract two readings.</div></div>
+    <div class="q" data-a="2"><div class="q-text">You time the same function five times and get five different numbers. Why?</div>
+      <div class="q-opts"><button class="q-opt">The function has a bug</button><button class="q-opt"><code>perf_counter</code> is inaccurate</button><button class="q-opt">Other activity on the machine (OS, caches, other programs) adds noise</button><button class="q-opt">Python gets slower every run</button></div>
+      <div class="q-fb">Timings always vary a little. Repeat and use the average (or the fastest run), and don't trust tiny differences.</div></div>
+    <div class="q" data-a="0"><div class="q-text"><code>timeit.timeit('f()', globals=globals(), number=1000)</code> returns 0.5. How long did one call take?</div>
+      <div class="q-opts"><button class="q-opt">About 0.0005 s</button><button class="q-opt">0.5 s</button><button class="q-opt">500 s</button><button class="q-opt">It can't be known</button></div>
+      <div class="q-fb"><code>timeit</code> returns the total for all <code>number</code> runs: 0.5 / 1000 = 0.0005 s.</div></div>
+    <div class="q" data-a="3"><div class="q-text">In a context manager, which methods run at the start and the end of the <code>with</code> block?</div>
+      <div class="q-opts"><button class="q-opt"><code>__init__</code> and <code>__del__</code></button><button class="q-opt"><code>__start__</code> and <code>__stop__</code></button><button class="q-opt"><code>__call__</code> and <code>__return__</code></button><button class="q-opt"><code>__enter__</code> and <code>__exit__</code></button></div>
+      <div class="q-fb"><code>__enter__</code> runs when the block starts, <code>__exit__</code> when it ends, even if the block raised an exception.</div></div>
+    <div class="q" data-a="1"><div class="q-text">In a <code>Benchmark</code> class, <code>__enter__</code> sets <code>start_time = time.perf_counter()</code> (no <code>self.</code>). What's wrong?</div>
+      <div class="q-opts"><button class="q-opt">Nothing</button><button class="q-opt"><code>start_time</code> is local to <code>__enter__</code>, so <code>__exit__</code> can't see it</button><button class="q-opt"><code>perf_counter</code> can't be called in <code>__enter__</code></button><button class="q-opt">It times the block twice</button></div>
+      <div class="q-fb">Store it as <code>self.start_time</code> so both methods share it. Otherwise you get a NameError, or a wrong number if a global with that name exists.</div></div>
+    <div class="q" data-a="2"><div class="q-text">In a cProfile table, <code>main</code> has cumtime 2.4 s and tottime 0.002 s. What does that tell you?</div>
+      <div class="q-opts"><button class="q-opt"><code>main</code> is the bottleneck</button><button class="q-opt">The profiler made a mistake</button><button class="q-opt">The time is spent in functions <code>main</code> calls, not in <code>main</code> itself</button><button class="q-opt"><code>main</code> was called 2.4 times</button></div>
+      <div class="q-fb">cumtime includes everything a function calls; tottime is only its own code. Look for large tottime to find what to optimise.</div></div>
+    <div class="q" data-a="0"><div class="q-text">Which column tells you how many times a function was called?</div>
+      <div class="q-opts"><button class="q-opt"><code>ncalls</code></button><button class="q-opt"><code>percall</code></button><button class="q-opt"><code>tottime</code></button><button class="q-opt"><code>lineno</code></button></div>
+      <div class="q-fb"><code>ncalls</code>. A cheap function called 100,000 times can still add up.</div></div>
+    <div class="q" data-a="3"><div class="q-text">You want to know whether version A or version B of a function is faster. Which do you use?</div>
+      <div class="q-opts"><button class="q-opt">Profiling</button><button class="q-opt">A debugger</button><button class="q-opt">Unit tests</button><button class="q-opt">Benchmarking</button></div>
+      <div class="q-fb">Comparing implementations is what benchmarking is for. Profiling tells you <em>where inside</em> the time goes.</div></div>
+    <div class="q" data-a="1"><div class="q-text">What's a sensible order of work for speeding up a program?</div>
+      <div class="q-opts"><button class="q-opt">Optimise everything, then benchmark</button><button class="q-opt">Benchmark, profile, optimise the hot spots, benchmark again</button><button class="q-opt">Profile, then rewrite it in C</button><button class="q-opt">Optimise the code you think is slow</button></div>
+      <div class="q-fb">Measure, find, fix, measure again. Guesses about where the time goes are often wrong.</div></div>
+    <div class="q" data-a="2"><div class="q-text">Which library is the base that scipy and pandas are built on?</div>
+      <div class="q-opts"><button class="q-opt">matplotlib</button><button class="q-opt">scikit-learn</button><button class="q-opt">numpy</button><button class="q-opt">keras</button></div>
+      <div class="q-fb">numpy provides the fast arrays; scipy, pandas, matplotlib and scikit-learn all use them.</div></div>
+    <div class="row"><button class="btn quiz-reset">↺ try again</button></div>
+  </div>
+</section>
+
+<section class="section" id="s-sum">
+  <div class="sec-head"><span class="sec-num">★</span><h2>Summary</h2></div>
+  <div class="summary"><ul>
+    <li><strong>Benchmarking</strong> measures how long code takes, to find bottlenecks and compare versions. Skipping it leads to slow, wasteful, unscalable software.</li>
+    <li>Time a block: <code>start = time.perf_counter()</code> … <code>time.perf_counter() - start</code>.</li>
+    <li>Make it reusable: <code>benchmark(fun, *args)</code> (pass the function, not its result), repeat it and average, because timings are noisy.</li>
+    <li>A context manager times any block: <code>__enter__</code> saves <code>self.start_time</code>, <code>__exit__</code> reports. Keep shared state on <code>self</code>.</li>
+    <li><code>timeit.timeit(stmt, setup=…, number=N)</code> returns the <strong>total</strong> for N runs; <code>timeit.repeat</code> gives several totals (take the min).</li>
+    <li><strong>Profiling</strong> shows where time and resources go. <code>cProfile.run('main()')</code> gives <code>ncalls</code>, <code>tottime</code> (own time) and <code>cumtime</code> (including calls).</li>
+    <li>Benchmark → profile → optimise → benchmark again.</li>
+    <li>Libraries: numpy, scipy, pandas, matplotlib, scikit-learn, keras.</li>
+  </ul></div>
+</section>
+
+<div id="lec-nav"></div>
+</main>
+<aside class="toc"></aside>
+</div>
+
+<script>
+document.addEventListener('ds:ready', () => {
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = window.DS_ESC, HL = window.DS_HL, K = window.DS_KERNEL;
+  const hl = s => HL ? HL(s) : esc(s);
+
+  /* ---------- timeit race ---------- */
+  (function () {
+    const PRE = [
+      ['i*i vs i*2', '', '[i*i for i in range(1000)]', '[i*2 for i in range(1000)]', 'Almost the same cost: the bars come out close, and the winner can swap between races. When two timings are this close, the difference is noise.'],
+      ['loop vs sum()', '', 'total = 0\nfor i in range(1000):\n    total += i', 'total = sum(range(1000))', '<code>sum()</code> does the loop in C; the Python loop runs a bytecode step for every <code>+=</code>.'],
+      ['list vs set lookup', 'L = list(range(10000)); S = set(L)', '9999 in L', '9999 in S', 'A list is searched item by item (9,999 comparisons here); a set jumps straight to the answer with a hash. The bigger the collection, the bigger the gap.'],
+      ['+= vs join', '', 's = ""\nfor i in range(500):\n    s += str(i)', 's = "".join(str(i) for i in range(500))', 'Both build the same string. <code>join</code> computes the final size once; repeated <code>+=</code> may have to copy the growing string again and again.'],
+      ['loop vs comprehension', '', 'out = []\nfor i in range(1000):\n    out.append(i * i)', 'out = [i * i for i in range(1000)]', 'A list comprehension avoids looking up and calling <code>out.append</code> on every pass.']
+    ];
+    let cur = 0;
+    $('#rc-pre').innerHTML = '<span class="seg" style="flex-wrap:wrap">' + PRE.map((p, i) => `<button class="btn" data-i="${i}">${esc(p[0])}</button>`).join('') + '</span>';
+    function pick(i) {
+      cur = i; const p = PRE[i];
+      $$('#rc-pre .btn').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+      $('#rc-setup').value = p[1]; $('#rc-a').value = p[2]; $('#rc-b').value = p[3];
+      $('#rc-a').rows = Math.max(2, p[2].split('\n').length); $('#rc-b').rows = Math.max(2, p[3].split('\n').length);
+      $('#rc-bars').innerHTML = ''; $('#rc-exp').innerHTML = 'Press <b>race</b>.';
+    }
+    $$('#rc-pre .btn').forEach(b => b.addEventListener('click', () => pick(+b.dataset.i)));
+    ['#rc-a', '#rc-b', '#rc-setup'].forEach(s => $(s).addEventListener('input', () => { cur = -1; $$('#rc-pre .btn').forEach(b => b.classList.remove('on')); }));
+    const fmt = s => s >= 1e-3 ? (s * 1e3).toFixed(3) + ' ms' : (s * 1e6).toFixed(2) + ' µs';
+    $('#rc-go').addEventListener('click', async () => {
+      const n = Math.max(1, Math.min(1e6, parseInt($('#rc-n').value, 10) || 1000)), r = Math.max(1, Math.min(20, parseInt($('#rc-r').value, 10) || 5));
+      const A = $('#rc-a').value, B = $('#rc-b').value, S = $('#rc-setup').value;
+      $('#rc-status').textContent = 'racing in Python…'; $('#rc-go').disabled = true;
+      const code = `import timeit as _t, json as _j\n_a = _t.repeat(${JSON.stringify(A)}, setup=${JSON.stringify(S || 'pass')}, number=${n}, repeat=${r})\n_b = _t.repeat(${JSON.stringify(B)}, setup=${JSON.stringify(S || 'pass')}, number=${n}, repeat=${r})\nprint("@@" + _j.dumps([_a, _b]))`;
+      try {
+        const res = await K.run(code);
+        const line = (res.out || '').split('\n').find(l => l.startsWith('@@'));
+        if (!line) { $('#rc-exp').innerHTML = `<b>That didn't run:</b> <code>${esc(res.err || 'no result')}</code>`; return; }
+        const [ra, rb] = JSON.parse(line.slice(2)).map(a => a.map(x => x / n));
+        const ma = Math.min(...ra), mb = Math.min(...rb), mx = Math.max(ma, mb);
+        const row = (lab, t, all, cls) => `<div class="barrow"><span class="bl">${lab}</span><div class="bt ${cls}" style="width:${(t / mx * 100).toFixed(1)}%"></div><span class="bv">${fmt(t)}</span></div>`;
+        $('#rc-bars').innerHTML = row('A', ma, ra, ma > mb ? 'slow' : 'fast') + row('B', mb, rb, mb > ma ? 'slow' : 'fast');
+        const ratio = Math.max(ma, mb) / Math.min(ma, mb);
+        const spread = a => `${fmt(Math.min(...a))} – ${fmt(Math.max(...a))}`;
+        $('#rc-exp').innerHTML = `<b>${ratio < 1.15 ? 'About the same' : (ma < mb ? 'A' : 'B') + ' is ' + ratio.toFixed(1) + '× faster'}.</b> Range over the ${r} repeats (per run): A ${spread(ra)}, B ${spread(rb)}. ` + (cur >= 0 ? PRE[cur][4] : 'If the two ranges overlap, the difference may just be noise.');
+      } catch (e) { $('#rc-exp').textContent = 'Could not start Python: ' + e.message; }
+      finally { $('#rc-status').textContent = ''; $('#rc-go').disabled = false; }
+    });
+    pick(0);
+  })();
+
+  /* ---------- read a profile ---------- */
+  (function () {
+    const ROWS = [
+      { f: 'main', n: 1, tot: 0.002, cum: 2.410, where: 'sales.py:30(main)', why: '<b>Not here.</b> <code>main</code> has the biggest cumtime because everything happens inside it, but its tottime is 0.002 s: it only calls the other functions. Big cumtime + tiny tottime = "the time is further down".' },
+      { f: 'clean', n: 1, tot: 0.150, cum: 1.950, where: 'sales.py:12(clean)', why: '<b>Close, but look one level down.</b> <code>clean</code> accounts for 1.95 s of the run, yet only 0.15 s is its own code. The rest is the 10,000 calls it makes to <code>parse</code>.' },
+      { f: 'parse', n: 10000, tot: 1.800, cum: 1.800, where: 'sales.py:5(parse)', why: '<b>Yes: parse.</b> It has by far the largest <strong>tottime</strong>, 1.8 s of a 2.4 s run (75%), spent in its own code. Each call is cheap (0.18 ms), but it's called 10,000 times. Make <code>parse</code> twice as fast and the whole program saves 0.9 s; nothing else comes close. (Or call it less often, or replace it with <code>pandas.read_csv</code>.)' },
+      { f: 'load', n: 1, tot: 0.310, cum: 0.310, where: 'sales.py:1(load)', why: '<b>Second at most.</b> 0.31 s of reading the file. Even making it instant would save only 13% of the run.' },
+      { f: 'stats', n: 1, tot: 0.120, cum: 0.140, where: 'sales.py:20(stats)', why: '<b>Not worth it yet.</b> 0.14 s in total, including its call to <code>sorted</code>.' },
+      { f: '{built-in method builtins.sorted}', n: 1, tot: 0.020, cum: 0.020, where: '', why: '<b>No.</b> A built-in written in C, called once, 0.02 s. You can\'t make it much faster, and it hardly matters.' },
+      { f: 'report', n: 1, tot: 0.008, cum: 0.008, where: 'sales.py:26(report)', why: '<b>No.</b> 8 ms. Optimising this would be wasted effort, a classic example of guessing instead of measuring.' }
+    ];
+    let key = 'cum', picked = null;
+    const fx = v => v.toFixed(3);
+    function draw() {
+      $$('#pf-sort .btn').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+      const rows = ROWS.slice().sort((a, b) => key === 'name' ? a.f.localeCompare(b.f) : (b[key] - a[key]));
+      $('#pf-table').innerHTML = '<tr><th>ncalls</th><th>tottime</th><th>percall</th><th>cumtime</th><th>percall</th><th>filename:lineno(function)</th></tr>' + rows.map(r =>
+        `<tr data-f="${esc(r.f)}" style="cursor:pointer${picked === r.f ? ';background:var(--py-yellow-soft)' : ''}"><td>${r.n}</td><td${key === 'tot' ? ' style="font-weight:700"' : ''}>${fx(r.tot)}</td><td>${(r.tot / r.n).toFixed(r.n > 1 ? 5 : 3)}</td><td${key === 'cum' ? ' style="font-weight:700"' : ''}>${fx(r.cum)}</td><td>${(r.cum / r.n).toFixed(r.n > 1 ? 5 : 3)}</td><td>${esc(r.where || r.f)}</td></tr>`).join('');
+      $$('#pf-table tr[data-f]').forEach(tr => tr.addEventListener('click', () => { picked = tr.dataset.f; draw(); $('#pf-exp').innerHTML = ROWS.find(r => r.f === picked).why; }));
+    }
+    $$('#pf-sort .btn').forEach(b => b.addEventListener('click', () => { key = b.dataset.k; draw(); }));
+    draw();
+  })();
+
+  /* ---------- benchmark or profile? ---------- */
+  (function () {
+    const Q = [
+      ['Is a list comprehension faster than a for loop for building this list?', 0, 'Comparing two implementations: benchmark both.'],
+      ['The nightly report takes 40 minutes. Which function is responsible?', 1, '"Which part is slow?" is the question profiling answers.'],
+      ['Did my change make the pipeline faster than yesterday\'s version?', 0, 'Before/after timing of the same task: benchmark.'],
+      ['A function is called far more often than expected. How many times exactly, and from where?', 1, 'Call counts and who calls whom are in the profile (ncalls, call graph).'],
+      ['Which is quicker for this data: pandas.read_csv or csv.reader?', 0, 'Two ways of doing the same job: benchmark them on the same file.'],
+      ['The program\'s memory keeps growing. What is allocating it?', 1, 'Memory use by part of the program is a profiling question (with a memory profiler such as tracemalloc).'],
+      ['Does the script still finish in under 2 seconds on 1 million rows?', 0, 'A total time against a target: benchmark.']
+    ];
+    const KIND = ['benchmark', 'profile'];
+    let right = 0, done = 0;
+    function draw() {
+      right = done = 0;
+      $('#wh-list').innerHTML = Q.map((q, i) => `<div class="sort-q" data-i="${i}"><div>${q[0]}</div><div class="seg">${KIND.map((k, j) => `<button class="btn" data-j="${j}">${k}</button>`).join('')}</div><div class="fb"></div></div>`).join('');
+      $$('#wh-list .sort-q').forEach(row => {
+        const q = Q[+row.dataset.i], btns = Array.from(row.querySelectorAll('.btn'));
+        btns.forEach(b => b.addEventListener('click', () => {
+          if (row.classList.contains('done')) return;
+          const j = +b.dataset.j; row.classList.add('done'); done++;
+          btns[q[1]].classList.add('right');
+          if (j === q[1]) right++; else b.classList.add('wrong');
+          row.querySelector('.fb').innerHTML = (j === q[1] ? '<b style="color:var(--green)">Right: ' : '<b style="color:var(--coral)">It\'s ') + KIND[q[1]] + '.</b> ' + q[2];
+          score();
+        }));
+      });
+      score();
+    }
+    const score = () => { $('#wh-score').textContent = `${right} / ${done}` + (done === Q.length ? (right === Q.length ? '  ✓ all right' : '  done') : ''); };
+    $('#wh-reset').addEventListener('click', draw);
+    draw();
+  })();
+});
+</script>
+</body>
+</html>

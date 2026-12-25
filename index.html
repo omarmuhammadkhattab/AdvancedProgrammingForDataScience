@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=2">
-<script src="assets/site.js?v=2"></script>
+<link rel="stylesheet" href="assets/style.css?v=5">
+<script src="assets/site.js?v=4"></script>
 </head>
 <body data-page="home">
 
@@ -17,9 +17,9 @@
     <div>
       <div class="eyebrow">Python <b>·</b> interactive notes <b>·</b> free</div>
       <h1>Advanced Programming for <span class="u">Data Science</span></h1>
-      <p class="lead">Interactive notes for anyone who knows basic Python and wants to write faster, cleaner code for data science. Every example comes with its real output — and a real Python 3.12 runs in your browser, so you can edit any cell and run it yourself. No installation, nothing to set up.</p>
-      <div class="tags"><span>performance</span><span>OOP</span><span>decorators</span><span>metaclasses</span><span>generators</span><span>error handling</span><span>debugging</span></div>
-      <div class="meta"><span><b>You need:</b> basic Python (variables, loops, functions)</span><span><b>Inside:</b> 4 chapters · 224 live cells · 19 labs · 4 quizzes</span></div>
+      <p class="lead">Interactive notes for anyone who knows basic Python and wants to write faster, cleaner code for data science, from classes and decorators to NumPy, pandas, Matplotlib and a first machine-learning model. Every example comes with its real output — and a real Python 3.12 runs in your browser, so you can edit any cell and run it yourself. No installation, nothing to set up.</p>
+      <div class="tags"><span>performance</span><span>OOP</span><span>decorators</span><span>generators</span><span>debugging</span><span>profiling</span><span>NumPy</span><span>pandas</span><span>Matplotlib</span><span>scikit-learn</span><span>Keras</span></div>
+      <div class="meta"><span><b>You need:</b> basic Python (variables, loops, functions)</span><span><b>Inside:</b> 9 chapters · 413 live cells · 34 labs · 9 quizzes</span></div>
     </div>
     <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> import this<br><span class="o">Beautiful is better than ugly.</span><br><span class="o">Explicit is better than implicit.</span><br><span class="o">Simple is better than complex.</span><br><span class="o">Readability counts.</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
   </div>
@@ -64,11 +64,56 @@
         <div class="prog"></div>
       </div>
     </a>
+    <a class="lec" href="lecture5.html" data-id="l5">
+      <div class="ty">chapter <b>05</b> · lecture5.html</div>
+      <div class="bd">
+        <h3>Benchmarking &amp; Profiling</h3>
+        <p>Measure before you optimise: <code>time.perf_counter()</code>, a reusable benchmark function, a timing <code>with</code> block, <code>timeit</code>, and reading a <code>cProfile</code> report (tottime vs cumtime). Plus a map of the data science libraries.</p>
+        <div class="tags"><span>perf_counter</span><span>timeit</span><span>context manager</span><span>cProfile</span></div>
+        <div class="prog"></div>
+      </div>
+    </a>
+    <a class="lec" href="lecture6.html" data-id="l6">
+      <div class="ty">chapter <b>06</b> · lecture6.html</div>
+      <div class="bd">
+        <h3>NumPy Arrays</h3>
+        <p>Arrays from lists and ready-made ones, <code>shape</code> / <code>ndim</code> / <code>size</code>, indexing, slicing and boolean masks, element-wise maths and the dot product, sorting, <code>reshape</code> and <code>flatten</code>.</p>
+        <div class="tags"><span>ndarray</span><span>slicing</span><span>masks</span><span>dot</span><span>reshape</span></div>
+        <div class="prog"></div>
+      </div>
+    </a>
+    <a class="lec" href="lecture7.html" data-id="l7">
+      <div class="ty">chapter <b>07</b> · lecture7.html</div>
+      <div class="bd">
+        <h3>pandas &amp; Matplotlib</h3>
+        <p>Series and DataFrames, <code>head</code>, <code>describe</code>, <code>info</code>, selecting with <code>loc</code> and <code>iloc</code>, missing values (<code>dropna</code>, <code>fillna</code>), CSV files, and plots: lines, markers, scatter, subplots.</p>
+        <div class="tags"><span>DataFrame</span><span>loc</span><span>NaN</span><span>read_csv</span><span>plot</span></div>
+        <div class="prog"></div>
+      </div>
+    </a>
+    <a class="lec" href="lecture8.html" data-id="l8">
+      <div class="ty">chapter <b>08</b> · lecture8.html</div>
+      <div class="bd">
+        <h3>Machine Learning with scikit-learn</h3>
+        <p>A spam filter from 5,572 real text messages: <code>LabelEncoder</code>, a bag of words with <code>CountVectorizer</code>, <code>train_test_split</code>, Naive Bayes, accuracy, and how to judge it honestly.</p>
+        <div class="tags"><span>CountVectorizer</span><span>train/test</span><span>MultinomialNB</span><span>accuracy</span></div>
+        <div class="prog"></div>
+      </div>
+    </a>
+    <a class="lec" href="lecture9.html" data-id="l9">
+      <div class="ty">chapter <b>09</b> · lecture9.html</div>
+      <div class="bd">
+        <h3>Neural Networks with Keras</h3>
+        <p>A first neural network on the Pima diabetes data: <code>Sequential</code>, <code>Dense</code>, relu and sigmoid, parameter counts, compile, epochs and batches, prediction. The same network trained live, and GPUs in Google Colab.</p>
+        <div class="tags"><span>Keras</span><span>Dense</span><span>epochs</span><span>MLPClassifier</span><span>Colab</span></div>
+        <div class="prog"></div>
+      </div>
+    </a>
     <a class="lec" href="reference.html" data-id="ref">
       <div class="ty">reference · reference.html</div>
       <div class="bd">
         <h3>Cheat sheet</h3>
-        <p>All the syntax from the four chapters on one page: speed tips, class templates, special methods, decorator and generator patterns, and a glossary. Searchable.</p>
+        <p>All the syntax from the nine chapters on one page: speed tips, class templates, special methods, decorators, error handling, timing and profiling, NumPy, pandas, Matplotlib, scikit-learn and Keras, and a glossary. Searchable.</p>
         <div class="tags"><span>syntax</span><span>patterns</span><span>glossary</span></div>
         <div class="prog"></div>
       </div>
@@ -78,8 +123,8 @@
   <div class="sec-title"><h2>How to use these notes</h2></div>
   <div class="grid">
     <div class="obj"><div class="ty"><b>cells</b></div><div class="bd"><p>Each grey box is a code cell with its saved output underneath, exactly as Python produced it. Press <strong>▶ run</strong> to run it live, <strong>✎ edit</strong> to change the code (Shift+Enter runs), and <strong>⏫ run all above</strong> if a cell needs variables from earlier ones.</p></div></div>
-    <div class="obj"><div class="ty"><b>live Python</b></div><div class="bd"><p>The first run downloads Python (about 10 MB, then cached) — give it a few seconds. All cells on a page share one namespace, like one notebook. The pill in the corner shows its state; <strong>restart</strong> clears every variable.</p></div></div>
-    <div class="obj"><div class="ty"><b>labs</b></div><div class="bd"><p>Dark-headed panels are hands-on labs: bytecode viewer, speed races, attribute lookup diagrams, a decorator stack builder, a generator stepper, a debugger to drive. Click around — you can't break anything.</p></div></div>
+    <div class="obj"><div class="ty"><b>live Python</b></div><div class="bd"><p>The first run downloads Python (about 10 MB, then cached) — give it a few seconds; pages that use pandas, scikit-learn or Matplotlib download those too the first time. All cells on a page share one namespace, like one notebook. The pill in the corner shows its state; <strong>restart</strong> clears every variable.</p></div></div>
+    <div class="obj"><div class="ty"><b>labs</b></div><div class="bd"><p>Dark-headed panels are hands-on labs: bytecode viewer, speed races, a decorator stack builder, a debugger to drive, array and DataFrame selection painters, a spam filter to test, a neural network to design and train. Click around — you can't break anything.</p></div></div>
     <div class="obj"><div class="ty"><b>colour key</b></div><div class="bd"><p><span class="badge-k" style="color:var(--py-blue);font-weight:700">blue</span> plain-English explanations · <span style="color:var(--coral);font-weight:700">coral</span> common traps · <span style="color:var(--py-yellow);font-weight:700;text-shadow:0 0 1px #0004">yellow</span> key ideas · <span style="color:var(--green);font-weight:700">green</span> worth knowing: analogies, real timings and practical advice. Cells labelled <em>extra</em> go one step further than the basics.</p></div></div>
   </div>
 

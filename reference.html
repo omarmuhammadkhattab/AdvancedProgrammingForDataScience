@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=2">
-<script src="assets/site.js?v=2"></script>
+<link rel="stylesheet" href="assets/style.css?v=5">
+<script src="assets/site.js?v=4"></script>
 <style>
 .obj pre.hl-py{font-family:var(--f-mono);font-size:.8rem;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:.55rem .75rem;overflow-x:auto;white-space:pre;margin:.4rem 0}
 .obj .from{font-family:var(--f-mono);font-size:.68rem;color:var(--muted);margin-top:.3rem}
@@ -21,7 +21,7 @@
 <header class="hero">
   <div class="hero-inner">
     <div>
-      <div class="eyebrow">reference <b>·</b> chapters 1–4</div>
+      <div class="eyebrow">reference <b>·</b> chapters 1–9</div>
       <h1>Everything on <span class="u">one page</span>.</h1>
       <p class="lead">Syntax and patterns from every chapter, short and searchable. Each card says which chapter it comes from, so you can jump back for the full explanation.</p>
     </div>
@@ -31,7 +31,7 @@
 
 <div class="page">
 <main class="content">
-  <input class="txt" id="ref-search" type="search" placeholder="Search the cheat sheet… (e.g. yield, getattr, join, except)" aria-label="Search the cheat sheet">
+  <input class="txt" id="ref-search" type="search" placeholder="Search the cheat sheet… (e.g. yield, except, timeit, reshape, loc, fit)" aria-label="Search the cheat sheet">
   <p class="small muted" id="ref-count"></p>
 
 <section class="section" id="r-speed">
@@ -270,6 +270,179 @@ for x, expected in tests:
   </div>
 </section>
 
+<section class="section" id="r-bench">
+  <div class="sec-head"><span class="sec-num">5</span><h2>Benchmarking &amp; profiling</h2></div>
+  <div class="grid">
+    <div class="obj"><div class="ty">time a block: <b>perf_counter</b></div><div class="bd"><pre class="hl-py">import time
+start = time.perf_counter()
+# ... the code ...
+print(time.perf_counter() - start, "s")</pre><div class="from">chapter 5 · 5.2</div></div></div>
+    <div class="obj"><div class="ty">benchmark <b>function</b></div><div class="bd"><pre class="hl-py">def benchmark(fun, *args):
+    start = time.perf_counter()
+    fun(*args)
+    print(time.perf_counter() - start)
+
+benchmark(task, "Hello")   # task, not task()</pre><div class="from">chapter 5 · 5.3–5.4</div></div></div>
+    <div class="obj"><div class="ty">timing <b>with</b> block</div><div class="bd"><pre class="hl-py">class Benchmark:
+    def __init__(self, name): self.name = name
+    def __enter__(self):
+        self.start = time.perf_counter()   # on self!
+        return self
+    def __exit__(self, *exc):
+        print(self.name, time.perf_counter() - self.start)
+        return False
+
+with Benchmark("load"):
+    ...</pre><div class="from">chapter 5 · 5.5</div></div></div>
+    <div class="obj"><div class="ty"><b>timeit</b></div><div class="bd"><pre class="hl-py">import timeit
+t = timeit.timeit('[i*i for i in range(1000)]', number=1000)
+t / 1000                                 # total → per run
+timeit.timeit('f(10)', globals=globals(), number=100)
+timeit.repeat(stmt, setup="...", number=1000, repeat=5)  # take min</pre><div class="from">chapter 5 · 5.6</div></div></div>
+    <div class="obj"><div class="ty"><b>cProfile</b></div><div class="bd"><pre class="hl-py">import cProfile
+cProfile.run('main()', sort='cumulative')
+# ncalls  calls · tottime  own time · cumtime  incl. callees
+# shell:  python -m cProfile -s cumtime script.py</pre><div class="from">chapter 5 · 5.8</div></div></div>
+    <div class="obj"><div class="ty">benchmark <b>vs</b> profile</div><div class="bd"><p><strong>Benchmark</strong>: how long? compare versions. <strong>Profile</strong>: where does the time go? Loop: benchmark → profile → optimise the biggest <code>tottime</code> → benchmark again.</p><div class="from">chapter 5 · 5.9</div></div></div>
+  </div>
+</section>
+
+<section class="section" id="r-numpy">
+  <div class="sec-head"><span class="sec-num">6</span><h2>NumPy</h2></div>
+  <div class="grid">
+    <div class="obj"><div class="ty">make <b>arrays</b></div><div class="bd"><pre class="hl-py">import numpy as np
+np.array([[1, 2, 3], [4, 5, 6]])
+np.arange(2, 20)          np.zeros((4, 6))
+np.ones((3, 5))           np.eye(4)
+np.diag([4, 3, 5])        np.random.random((4, 3))
+np.linspace(0, 1, 5)      np.random.default_rng(42)</pre><div class="from">chapter 6 · 6.2, 6.4</div></div></div>
+    <div class="obj"><div class="ty"><b>shape</b> · ndim · size</div><div class="bd"><pre class="hl-py">a.shape   # (2, 3)  lengths per dimension
+a.ndim    # 2       number of dimensions
+a.size    # 6       number of elements
+a.dtype   # int64 / float64 …</pre><div class="from">chapter 6 · 6.3</div></div></div>
+    <div class="obj"><div class="ty">index · slice · <b>mask</b></div><div class="bd"><pre class="hl-py">x[0]          # first row
+x[0, 1]       # row 0, column 1
+x[1:3, :]     # rows 1–2, all columns
+x[:, 1]       # column 1
+x[x &gt; 0.3]                    # values passing a test
+x[(x &gt; 0.3) &amp; (x &lt; 0.7)]     # &amp; | ~ , with brackets</pre><div class="from">chapter 6 · 6.5</div></div></div>
+    <div class="obj"><div class="ty">array <b>maths</b></div><div class="bd"><pre class="hl-py">a + b    a * b      # element by element
+a.dot(b)  a @ b     # dot product / matrix product
+a * 2    a - a.mean()   # broadcasting
+np.sort(c)  np.min(c)  np.max(c)  c.sum()  c.mean()
+t.sum(axis=0)   # per column     t.sum(axis=1)  # per row</pre><div class="from">chapter 6 · 6.6–6.7</div></div></div>
+    <div class="obj"><div class="ty"><b>reshape</b> &amp; flatten</div><div class="bd"><pre class="hl-py">s = s.reshape(4, 10)   # same number of elements!
+s.reshape(2, 2, 10)    # returns a new array
+np.arange(12).reshape(3, -1)   # -1: work it out
+s.flatten()            # back to 1-D</pre><div class="from">chapter 6 · 6.8</div></div></div>
+  </div>
+</section>
+
+<section class="section" id="r-pandas">
+  <div class="sec-head"><span class="sec-num">7</span><h2>pandas</h2></div>
+  <div class="grid">
+    <div class="obj"><div class="ty">Series &amp; <b>DataFrame</b></div><div class="bd"><pre class="hl-py">import pandas as pd
+pd.Series([2, 4, 3, 7, 9])
+dates = pd.date_range("20200615", periods=6)
+pd.DataFrame(np.random.random((6, 4)), index=dates, columns=list("ABCD"))
+pd.DataFrame({"A": 3.5, "E": ["x", "y", "z", "w"]})</pre><div class="from">chapter 7 · 7.1, 7.3</div></div></div>
+    <div class="obj"><div class="ty"><b>look</b> at a table</div><div class="bd"><pre class="hl-py">df.head()  df.tail(3)  df.shape
+df.columns  df.index  df.dtypes
+df.info()       # types, non-null counts
+df.describe()   # count, mean, std, quartiles
+df.to_numpy()   # plain array</pre><div class="from">chapter 7 · 7.2–7.4</div></div></div>
+    <div class="obj"><div class="ty"><b>select</b></div><div class="bd"><pre class="hl-py">df["B"]                  # a column
+df[["A", "D"]]           # columns
+df[0:3]                  # rows by position
+df.loc["2020-06-18":"2020-06-20", ["A", "D"]]  # labels, end included
+df.iloc[1:3, 0:2]        # positions, end excluded
+df[df["A"] &gt; 0.5]        # rows by condition</pre><div class="from">chapter 7 · 7.5</div></div></div>
+    <div class="obj"><div class="ty">missing values: <b>NaN</b></div><div class="bd"><pre class="hl-py">df.isna()  df.isna().sum()
+df.dropna()             # rows with any NaN
+df.dropna(axis=1)       # columns instead
+df.dropna(how="all")    # only empty rows
+df["A"] = df["A"].fillna(df["A"].mean())   # assign back!</pre><div class="from">chapter 7 · 7.6</div></div></div>
+    <div class="obj"><div class="ty"><b>CSV</b> files</div><div class="bd"><pre class="hl-py">df.to_csv("data.csv", index=False)
+pd.read_csv("data.csv", parse_dates=["B"])
+pd.read_csv("f.csv", names=["A", "B", ...])   # no header
+pd.read_table("sms.tsv", names=["label", "msg"])  # tabs</pre><div class="from">chapter 7 · 7.7, chapter 8 · 8.2</div></div></div>
+  </div>
+</section>
+
+<section class="section" id="r-mpl">
+  <div class="sec-head"><span class="sec-num">7</span><h2>Matplotlib</h2></div>
+  <div class="grid">
+    <div class="obj"><div class="ty"><b>plot</b> basics</div><div class="bd"><pre class="hl-py">import matplotlib.pyplot as plt
+df.plot()          df["A"].plot()
+plt.plot(x, y)     plt.plot(x, y, '*--g')
+plt.scatter(df["A"], df["B"])
+plt.hist(values, bins=15)   plt.bar(names, heights)</pre><div class="from">chapter 7 · 7.8–7.10</div></div></div>
+    <div class="obj"><div class="ty">format <b>string</b></div><div class="bd"><p>marker + line + colour, each optional. Markers <code>o * . x s ^ + D</code>; lines <code>- -- : -.</code>; colours <code>b g r c m y k w</code>. <code>'o'</code> = markers only; <code>'o--r'</code> = red circles, dashed line.</p><div class="from">chapter 7 · 7.9</div></div></div>
+    <div class="obj"><div class="ty">labels &amp; <b>subplots</b></div><div class="bd"><pre class="hl-py">plt.subplot(1, 2, 1)   # rows, cols, n (from 1)
+plt.plot(x, y); plt.title("plot 1")
+plt.subplot(1, 2, 2)
+plt.xlabel("day"); plt.ylabel("sales")
+plt.legend(loc="upper left"); plt.grid(True)
+plt.savefig("fig.png", dpi=150); plt.show()</pre><div class="from">chapter 7 · 7.10</div></div></div>
+  </div>
+</section>
+
+<section class="section" id="r-sklearn">
+  <div class="sec-head"><span class="sec-num">8</span><h2>scikit-learn</h2></div>
+  <div class="grid">
+    <div class="obj"><div class="ty">text <b>classification</b></div><div class="bd"><pre class="hl-py">from sklearn.preprocessing import LabelEncoder
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.model_selection import train_test_split
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import accuracy_score
+
+y = LabelEncoder().fit_transform(data.label)  # ham 0, spam 1
+v = CountVectorizer()
+x = v.fit_transform(data.msg)                 # sparse counts
+x_train, x_test, y_train, y_test = train_test_split(
+    x, y, test_size=0.2, random_state=42)
+model = MultinomialNB().fit(x_train, y_train)
+accuracy_score(y_test, model.predict(x_test))
+model.predict(v.transform(["new message"]))   # transform!</pre><div class="from">chapter 8 · 8.3–8.8</div></div></div>
+    <div class="obj"><div class="ty">fit · transform · <b>predict</b></div><div class="bd"><p><code>fit</code> learns (training data only). <code>transform</code> applies a learned conversion to anything. <code>fit_transform</code> = both, on training data. Models: <code>fit(x, y)</code>, <code>predict(x)</code>, <code>predict_proba(x)</code>, <code>score(x, y)</code>.</p><div class="from">chapter 8 · 8.1</div></div></div>
+    <div class="obj"><div class="ty">judge it <b>honestly</b></div><div class="bd"><pre class="hl-py">from sklearn.metrics import confusion_matrix, classification_report
+(y_test == 0).mean()            # baseline: always the majority
+confusion_matrix(y_test, y_pred)
+print(classification_report(y_test, y_pred))
+from sklearn.pipeline import make_pipeline   # no leaks
+make_pipeline(CountVectorizer(), MultinomialNB()).fit(texts, y)</pre><div class="from">chapter 8 · 8.9</div></div></div>
+  </div>
+</section>
+
+<section class="section" id="r-keras">
+  <div class="sec-head"><span class="sec-num">9</span><h2>Keras neural networks</h2></div>
+  <div class="grid">
+    <div class="obj"><div class="ty">define · compile · <b>fit</b></div><div class="bd"><pre class="hl-py">from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+model = Sequential()
+model.add(Dense(12, input_shape=(8,), activation='relu'))
+model.add(Dense(8, activation='relu'))
+model.add(Dense(1, activation='sigmoid'))
+model.compile(loss='binary_crossentropy', optimizer='adam', metrics=['accuracy'])
+model.fit(x, y, epochs=150, batch_size=10, validation_split=0.2)
+loss, acc = model.evaluate(x_test, y_test)
+(model.predict([[7, 147, 76, 0, 0, 39.4, 0.257, 43]]) &gt; 0.5).astype(int)</pre><div class="from">chapter 9 · 9.3–9.6</div></div></div>
+    <div class="obj"><div class="ty"><b>parameters</b> &amp; terms</div><div class="bd"><p>Dense layer: <strong>inputs × neurons + neurons</strong> (8→12: 108). <code>model.summary()</code> lists them. <strong>Epoch</strong> = one pass over all data; <strong>batch</strong> = examples per weight update. <strong>relu</strong> for hidden layers, <strong>sigmoid</strong> for a yes/no output.</p><div class="from">chapter 9 · 9.4, 9.6</div></div></div>
+    <div class="obj"><div class="ty">same network in <b>scikit-learn</b></div><div class="bd"><pre class="hl-py">from sklearn.neural_network import MLPClassifier
+from sklearn.preprocessing import StandardScaler
+sc = StandardScaler().fit(x_train)
+net = MLPClassifier(hidden_layer_sizes=(12, 8), activation='relu',
+                    batch_size=10, max_iter=150).fit(sc.transform(x_train), y_train)
+net.score(sc.transform(x_test), y_test)</pre><div class="from">chapter 9 · 9.7</div></div></div>
+    <div class="obj"><div class="ty">GPU &amp; <b>Colab</b></div><div class="bd"><pre class="hl-py">import tensorflow as tf
+tf.config.list_physical_devices('GPU')   # [] = CPU only
+# Colab: Runtime → Change runtime type → GPU
+from google.colab import files; files.upload()
+dataset = np.loadtxt('file.csv', delimiter=',')</pre><div class="from">chapter 9 · 9.8</div></div></div>
+  </div>
+</section>
+
 <section class="section" id="r-gloss">
   <div class="sec-head"><span class="sec-num">A–Z</span><h2>Glossary</h2></div>
   <div class="grid">
@@ -292,6 +465,25 @@ for x, expected in tests:
     <div class="obj"><div class="ty"><b>input sanitization</b></div><div class="bd"><p>Checking and cleaning outside input before using it.</p></div></div>
     <div class="obj"><div class="ty"><b>breakpoint</b></div><div class="bd"><p>A place where the debugger pauses the program so you can inspect it.</p></div></div>
     <div class="obj"><div class="ty"><b>MapReduce</b></div><div class="bd"><p>Split a big job into map (process pieces in parallel) and reduce (combine results); the model behind Hadoop.</p></div></div>
+    <div class="obj"><div class="ty"><b>benchmarking</b></div><div class="bd"><p>Measuring how long code takes to do a task, to compare versions and spot slow code.</p></div></div>
+    <div class="obj"><div class="ty"><b>profiling</b></div><div class="bd"><p>Measuring where a program spends its time (or memory), function by function.</p></div></div>
+    <div class="obj"><div class="ty"><b>context manager</b></div><div class="bd"><p>An object used with <code>with</code>; its <code>__enter__</code> runs at the start of the block and <code>__exit__</code> at the end, always.</p></div></div>
+    <div class="obj"><div class="ty"><b>ndarray</b></div><div class="bd"><p>NumPy's n-dimensional array: elements of one type in one block of memory, with fast whole-array operations.</p></div></div>
+    <div class="obj"><div class="ty"><b>vectorising</b></div><div class="bd"><p>Replacing a Python loop over elements with one whole-array operation that runs in C.</p></div></div>
+    <div class="obj"><div class="ty"><b>broadcasting</b></div><div class="bd"><p>NumPy stretching a smaller array (or a single number) to match a bigger one in an operation.</p></div></div>
+    <div class="obj"><div class="ty"><b>boolean mask</b></div><div class="bd"><p>An array of True/False used as an index to keep only the matching elements.</p></div></div>
+    <div class="obj"><div class="ty"><b>DataFrame / Series</b></div><div class="bd"><p>pandas' table, and one labelled column of it.</p></div></div>
+    <div class="obj"><div class="ty"><b>NaN</b></div><div class="bd"><p>"Not a number": the marker pandas and NumPy use for a missing value.</p></div></div>
+    <div class="obj"><div class="ty"><b>features / target</b></div><div class="bd"><p>The inputs a model looks at (<code>x</code>) and the answer it should predict (<code>y</code>).</p></div></div>
+    <div class="obj"><div class="ty"><b>bag of words</b></div><div class="bd"><p>Describing a text by how often it uses each word of a vocabulary, ignoring word order.</p></div></div>
+    <div class="obj"><div class="ty"><b>sparse matrix</b></div><div class="bd"><p>A matrix that stores only its non-zero entries, to save memory when almost all are zero.</p></div></div>
+    <div class="obj"><div class="ty"><b>training / test set</b></div><div class="bd"><p>The examples a model learns from, and the ones held back to check it on unseen data.</p></div></div>
+    <div class="obj"><div class="ty"><b>data leakage</b></div><div class="bd"><p>Letting information from the test set influence training, which makes results look better than they are.</p></div></div>
+    <div class="obj"><div class="ty"><b>neuron / dense layer</b></div><div class="bd"><p>A neuron computes activation(weights · inputs + bias); a dense layer connects every input to every neuron.</p></div></div>
+    <div class="obj"><div class="ty"><b>activation</b></div><div class="bd"><p>The function applied to a neuron's sum: relu = max(0, z), sigmoid squashes to 0…1.</p></div></div>
+    <div class="obj"><div class="ty"><b>epoch / batch</b></div><div class="bd"><p>An epoch is one pass over all the training data; a batch is how many examples go into one weight update.</p></div></div>
+    <div class="obj"><div class="ty"><b>loss / optimizer</b></div><div class="bd"><p>The loss measures how wrong the predictions are; the optimizer adjusts the weights to make it smaller.</p></div></div>
+    <div class="obj"><div class="ty"><b>overfitting</b></div><div class="bd"><p>A model that fits its training data much better than new data: it memorised instead of learning.</p></div></div>
   </div>
 </section>
 

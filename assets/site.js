@@ -8,6 +8,11 @@
     { id: 'l2', href: 'lecture2.html', short: 'Ch 2', title: 'Object-Oriented Programming' },
     { id: 'l3', href: 'lecture3.html', short: 'Ch 3', title: 'Decorators, Metaclasses & Generators' },
     { id: 'l4', href: 'lecture4.html', short: 'Ch 4', title: 'Debugging & Error Handling' },
+    { id: 'l5', href: 'lecture5.html', short: 'Ch 5', title: 'Benchmarking & Profiling' },
+    { id: 'l6', href: 'lecture6.html', short: 'Ch 6', title: 'NumPy Arrays' },
+    { id: 'l7', href: 'lecture7.html', short: 'Ch 7', title: 'pandas & Matplotlib' },
+    { id: 'l8', href: 'lecture8.html', short: 'Ch 8', title: 'Machine Learning with scikit-learn' },
+    { id: 'l9', href: 'lecture9.html', short: 'Ch 9', title: 'Neural Networks with Keras' },
     { id: 'ref', href: 'reference.html', short: 'Syntax', title: 'Cheat sheet' }
   ];
   window.DS_PAGES = PAGES;
@@ -32,7 +37,13 @@
     const bar = document.createElement('nav');
     bar.className = 'topbar';
     bar.innerHTML = `<a class="brand" href="index.html"><span class="prompt">&gt;&gt;&gt;</span><span class="t">Advanced Programming for Data Science</span></a>
-      <div class="links">${PAGES.map(p => `<a href="${p.href}" class="${p.id === id ? 'active' : ''}">${p.short}</a>`).join('')}</div>
+      <div class="links">${(() => {
+        const a = (p, txt) => `<a href="${p.href}" class="${p.id === id ? 'active' : ''}" title="${esc(p.title)}">${txt}</a>`;
+        const chs = PAGES.filter(p => /^l\d+$/.test(p.id));
+        return a(PAGES[0], PAGES[0].short)
+          + `<span class="chs"><span class="chl">Ch</span>${chs.map(p => a(p, p.id.slice(1))).join('')}</span>`
+          + PAGES.filter(p => p !== PAGES[0] && !chs.includes(p)).map(p => a(p, p.short)).join('');
+      })()}</div>
       <button class="theme-btn" type="button" aria-label="Switch light or dark theme" title="Light / dark">◐</button>`;
     document.body.prepend(bar);
     const prog = document.createElement('div'); prog.className = 'progress'; document.body.prepend(prog);
@@ -98,8 +109,25 @@
   /* ---------- in-browser Python kernel (Pyodide) ---------- */
   const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
   const BOOT = `
-import ast, io, sys, contextlib, traceback
-_ns = {"__name__": "__main__"}
+import ast, io, sys, os, base64, contextlib, traceback, warnings
+os.environ["MPLBACKEND"] = "AGG"
+warnings.filterwarnings("ignore", message=".*non-interactive.*")
+warnings.filterwarnings("ignore", message="(?s).*Pyarrow")
+import types as _types
+_main = _types.ModuleType("__main__")
+sys.modules["__main__"] = _main   # so cProfile.run("f()") and friends see what cells define, as in Jupyter
+_ns = _main.__dict__
+def _figs():
+    plt = sys.modules.get("matplotlib.pyplot")
+    if plt is None:
+        return []
+    imgs = []
+    for n in plt.get_fignums():
+        b = io.BytesIO()
+        plt.figure(n).savefig(b, format="png", dpi=80, bbox_inches="tight")
+        imgs.append(base64.b64encode(b.getvalue()).decode())
+    plt.close("all")
+    return imgs
 def _show(v):
     if isinstance(v, type):
         m = v.__module__
@@ -125,6 +153,7 @@ def _run_cell(src, inputs=None):
     real_input, builtins.input = builtins.input, _input
     out = _Cap()
     shown, err = None, None
+    quiet = src.rstrip().endswith(";")
     try:
         tree = ast.parse(src, "<cell>", "exec")
         last = None
@@ -134,7 +163,7 @@ def _run_cell(src, inputs=None):
             exec(compile(tree, "<cell>", "exec"), _ns)
             if last is not None:
                 val = eval(compile(last, "<cell>", "eval"), _ns)
-                if val is not None:
+                if val is not None and not quiet:
                     shown = _show(val)
     except SyntaxError as e:
         err = f"{type(e).__name__}: {e.msg} (line {e.lineno})"
@@ -142,14 +171,18 @@ def _run_cell(src, inputs=None):
         err = f"{type(e).__name__}: {e}"
     finally:
         builtins.input = real_input
+    try:
+        imgs = _figs()
+    except Exception:
+        imgs = []
     txt = out.getvalue()
     if len(txt) > 20_000:
         txt = txt[:20_000] + chr(10) + "... (output cut)"
-    return txt, shown, err
+    return txt, shown, err, imgs
 def _reset():
-    _ns.clear(); _ns["__name__"] = "__main__"
+    _ns.clear(); _ns["__name__"] = "__main__"; _ns["__builtins__"] = __builtins__
 `;
-  const PKG_RE = /^\s*(import|from)\s+(numpy|pandas|matplotlib|scipy|sympy)/m;
+  const PKG_RE = /^\s*(import|from)\s+(numpy|pandas|matplotlib|scipy|sympy|sklearn)/m;
   /* Python runs in a background worker, so a cell that never finishes (an
      infinite loop) can't freeze the page: it can be stopped, and is stopped
      automatically after LIMIT seconds. Stopping restarts Python. */
@@ -162,16 +195,24 @@ const ready = (async () => {
 })();
 ready.then(() => postMessage({ ready: true }), e => postMessage({ fatal: String((e && e.message) || e) }));
 onmessage = async ev => {
-  const { id, src, inputs, needPkgs, reset } = ev.data;
+  const { id, src, inputs, needPkgs, reset, files } = ev.data;
   try {
     await ready;
     if (reset) { py.runPython('_reset()'); postMessage({ id, result: { out: '', shown: null, err: null } }); return; }
+    if (files) {
+      for (const f of files) {
+        const res = await fetch(f.url);
+        if (!res.ok) throw new Error('could not download the data file ' + f.name);
+        py.FS.writeFile(f.name, new Uint8Array(await res.arrayBuffer()));
+      }
+      postMessage({ id, result: { out: '', shown: null, err: null } }); return;
+    }
     if (needPkgs) { postMessage({ id, phase: 'packages' }); await py.loadPackagesFromImports(src); }
     postMessage({ id, phase: 'running' });
     const pin = inputs ? py.toPy(inputs) : null;
     const r = py.globals.get('_run_cell')(src, pin); if (pin) pin.destroy();
-    const [out, shown, err] = r.toJs(); r.destroy();
-    postMessage({ id, result: { out, shown, err } });
+    const [out, shown, err, imgs] = r.toJs(); r.destroy();
+    postMessage({ id, result: { out, shown, err, imgs } });
   } catch (e) { postMessage({ id, error: String((e && e.message) || e) }); }
 };`;
   const Kernel = {
@@ -215,6 +256,13 @@ onmessage = async ev => {
       this.loading = new Promise((res, rej) => {
         w.onmessage = e => { const m = e.data; if (m.ready) res(); else if (m.fatal) rej(new Error(m.fatal)); else this.onmsg(m); };
         w.onerror = e => { e.preventDefault(); rej(new Error('could not download Python (check your internet connection)')); };
+      }).then(async () => {
+        /* data files the page's cells read (body data-files="a.csv b.tsv") are copied into Python's folder */
+        const fl = (document.body.dataset.files || '').split(/\s+/).filter(Boolean);
+        if (!fl.length) return;
+        this.status('busy', 'Python: loading the data files…');
+        const r = await this.send({ files: fl.map(n => ({ name: n, url: new URL(n, location.href).href })) });
+        if (r.stopped) throw new Error('stopped while loading the data files');
       }).then(() => this.status('idle', 'Python 3.12: ready'),
         e => { w.terminate(); if (this.worker === w) { this.worker = null; this.loading = null; } this.status('err', 'Python: failed to load'); throw e; });
       return this.loading;
@@ -273,6 +321,7 @@ onmessage = async ev => {
       const o = $('pre.o', cell);
       const outTxt = o ? o.textContent.replace(/^\n/, '').replace(/\s+$/, '') : null;
       const outKind = o ? (o.classList.contains('err') ? 'err' : (o.dataset.out === 'expr' ? 'expr' : 'print')) : null;
+      const savedImgs = $$('img.o-img', cell).map(i => i.getAttribute('src'));
       cell.dataset.src = src;
       const stdin = cell.dataset.input !== undefined ? `<div class="stdin"><span class="lbl" title="What you would type when input() asks. Change it and run again.">typed input ▸</span>${cell.dataset.input.split('|').map((v, k) => `<input class="txt" spellcheck="false" aria-label="typed input ${k + 1}" value="${esc(v)}" size="${Math.max(4, v.length + 1)}">`).join('')}</div>` : '';
       cell.innerHTML = `<div class="gut">In [ ]:</div><div class="box"><div class="bar"><span class="clab">${esc(cell.dataset.label || '')}</span>
@@ -281,12 +330,16 @@ onmessage = async ev => {
         <button class="cbtn run" data-a="run" type="button" title="Run this cell (real Python)">▶ run</button></div>
         ${stdin}<pre>${hl(src)}</pre></div><div class="out"></div>`;
       const outEl = $('.out', cell);
-      const show = (txt, kind, n, live) => {
-        if (txt === null || txt === '') { outEl.innerHTML = ''; return; }
+      const show = (txt, kind, n, live, imgs) => {
+        imgs = imgs || [];
+        const hasTxt = !(txt === null || txt === '');
+        if (!hasTxt && !imgs.length) { outEl.innerHTML = ''; return; }
         const g = kind === 'expr' ? `Out[${n}]:` : '';
-        outEl.innerHTML = `<div class="gut">${g}</div><pre class="${kind === 'err' ? 'err' : ''}">${esc(txt)}${live ? '<span class="live">● live</span>' : ''}</pre>`;
+        const tag = live ? '<span class="live">● live</span>' : '';
+        outEl.innerHTML = (hasTxt ? `<div class="gut">${g}</div><pre class="${kind === 'err' ? 'err' : ''}">${esc(txt)}${imgs.length ? '' : tag}</pre>` : '')
+          + (imgs.length ? `<div class="gut"></div><div class="imgs">${imgs.map(s => `<img src="${s}" alt="the figure this cell draws">`).join('')}${tag}</div>` : '');
       };
-      if (outTxt !== null) show(outTxt, outKind, idx + 1, false);
+      if (outTxt !== null || savedImgs.length) show(outTxt, outKind, idx + 1, false, savedImgs);
       const gut = $('.gut', cell);
       const runBtn = $('[data-a="run"]', cell);
       const runIt = async () => {
@@ -300,7 +353,7 @@ onmessage = async ev => {
           let txt = r.out.replace(/\s+$/, ''), kind = 'print';
           if (r.err) { txt = (txt ? txt + '\n' : '') + r.err; kind = 'err'; if (/NameError/.test(r.err)) txt += '\n\n(Tip: this cell uses something defined above — press "⏫ run all above".)'; }
           else if (r.shown !== undefined && r.shown !== null) { if (txt) { outEl.innerHTML = ''; txt += '\n' + r.shown; } else { kind = 'expr'; txt = r.shown; } }
-          show(txt, kind, r.n, true);
+          show(txt, kind, r.n, true, (r.imgs || []).map(b => 'data:image/png;base64,' + b));
           return r;
         } catch (e) { gut.textContent = 'In [ ]:'; show('Could not start Python in the browser: ' + e.message, 'err', 0, false); return { stopped: true }; }
         finally { cell.classList.remove('running'); runBtn.textContent = '▶ run'; runBtn.title = 'Run this cell (real Python)'; }

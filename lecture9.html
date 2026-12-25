@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch 9 · Neural Networks with Keras — Advanced Programming for Data Science</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=5">
+<script src="assets/site.js?v=4"></script>
+<style>
+.netsvg{width:100%;max-width:640px;height:auto;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;display:block}
+.netsvg line{stroke:var(--line2);stroke-width:.6}
+.netsvg circle{stroke-width:1.5}
+.netsvg circle.in{fill:var(--py-yellow-soft);stroke:#d6a500}
+.netsvg circle.hid{fill:var(--py-blue-soft);stroke:var(--py-blue)}
+.netsvg circle.out{fill:var(--green-soft);stroke:var(--green)}
+.netsvg text{font-family:var(--f-mono);font-size:11px;fill:var(--ink)}
+.actplots{display:flex;flex-wrap:wrap;gap:1rem}
+.actplots svg{width:260px;max-width:100%;height:auto;background:var(--code-bg);border:1px solid var(--line);border-radius:8px}
+.actplots svg text{font-family:var(--f-mono);font-size:11px;fill:var(--ink)}
+.layers{display:grid;gap:.35rem;margin:.4rem 0}
+.layers .ly{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.layers .ly .nm{font-family:var(--f-mono);font-size:.8rem;min-width:6.5rem}
+.static-out{font-family:var(--f-mono);font-size:.78rem;line-height:1.5;background:transparent;border-left:3px solid var(--line2);padding:.3rem .8rem;margin:-.4rem 0 1rem;color:var(--ink2);white-space:pre;overflow-x:auto}
+</style>
+</head>
+<body data-page="l9" data-files="pima-indians-diabetes.csv">
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow">chapter 9 <b>·</b> neural networks with keras</div>
+      <h1>Layers of tiny formulas that <span class="u">learn</span> from data.</h1>
+      <p class="lead">A first deep-learning model: a small neural network that predicts diabetes from eight medical measurements. You'll load the data with pandas, define the network layer by layer in <strong>Keras</strong> (<code>Sequential</code>, <code>Dense</code>, <code>relu</code>, <code>sigmoid</code>), count its parameters, compile it, train it for 150 epochs and make a prediction. TensorFlow can't run in a browser, so the Keras code is shown read-only with real output, and the <em>same</em> network is then trained live with scikit-learn. The chapter ends with GPUs and Google Colab.</p>
+      <div class="tags"><span>neurons &amp; layers</span><span>Sequential</span><span>Dense</span><span>relu · sigmoid</span><span>parameters</span><span>compile</span><span>loss · optimizer</span><span>epochs · batches</span><span>predict</span><span>MLPClassifier</span><span>GPU · Colab</span></div>
+      <div class="meta"><span><b>Builds on:</b> pandas and NumPy (chapters 6–7), train/test thinking (chapter 8)</span><span><b>Hands-on:</b> 14 live cells · 3 labs · quiz</span></div>
+    </div>
+    <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> model = Sequential()<br><span class="p">&gt;&gt;&gt;</span> model.add(Dense(12, input_shape=(8,),<br><span class="p">...</span>                 activation='relu'))<br><span class="p">&gt;&gt;&gt;</span> model.add(Dense(8, activation='relu'))<br><span class="p">&gt;&gt;&gt;</span> model.add(Dense(1, activation='sigmoid'))<br><span class="o">Total params: 221</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
+  </div>
+</header>
+
+<div class="page">
+<main class="content">
+
+<section class="section" id="s-nn">
+  <div class="sec-head"><span class="sec-num">9.1</span><h2>A neural network in one picture</h2></div>
+  <p>A neural network is built from <strong>layers</strong> of simple units called <strong>neurons</strong>. Each neuron takes all the numbers coming from the previous layer, multiplies each by a <strong>weight</strong>, adds them up plus a <strong>bias</strong>, and passes the total through an <strong>activation function</strong>. Training means finding the weights and biases that make the final output match the known answers. This is the network you'll build:</p>
+  <svg class="netsvg" id="net-hero" viewBox="0 0 640 300" role="img" aria-label="8 inputs, a layer of 12 neurons, a layer of 8 neurons, and 1 output"></svg>
+  <div class="table-wrap"><table class="t">
+    <tr><th>layer</th><th>neurons</th><th>role</th></tr>
+    <tr><td>input</td><td>8</td><td>one per measurement of a patient (not a real layer: it just passes the numbers in)</td></tr>
+    <tr><td>hidden 1</td><td>12</td><td><code>relu</code>: combines the inputs into 12 new features</td></tr>
+    <tr><td>hidden 2</td><td>8</td><td><code>relu</code>: combines those again</td></tr>
+    <tr><td>output</td><td>1</td><td><code>sigmoid</code>: a probability between 0 and 1 that the patient has diabetes</td></tr>
+  </table></div>
+  <p>Every neuron is connected to every neuron in the next layer. That kind of layer is called <strong>dense</strong> (or "fully connected"), which is where Keras's <code>Dense</code> gets its name.</p>
+</section>
+
+<section class="section" id="s-data">
+  <div class="sec-head"><span class="sec-num">9.2</span><h2>The data</h2></div>
+  <p>The <em>Pima Indians Diabetes</em> dataset (a public dataset from the UCI repository, used in countless tutorials) has 768 patients. Each row has 8 measurements and a last column saying whether the patient developed diabetes within five years (1) or not (0). The file has no header, so the notebook names the columns A to I:</p>
+  <div class="cell" data-label="load it (the file is already in this page's Python folder)"><pre class="py">import numpy as np
+import pandas as pd
+data = pd.read_csv('pima-indians-diabetes.csv', names=['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'])
+data.head()</pre>
+  <pre class="o" data-out="expr">   A    B   C   D    E     F      G   H  I
+0  6  148  72  35    0  33.6  0.627  50  1
+1  1   85  66  29    0  26.6  0.351  31  0
+2  8  183  64   0    0  23.3  0.672  32  1
+3  1   89  66  23   94  28.1  0.167  21  0
+4  0  137  40  35  168  43.1  2.288  33  1</pre></div>
+  <div class="cell" data-label="768 rows, all numbers, nothing missing"><pre class="py">data.info()</pre>
+  <pre class="o">&lt;class 'pandas.core.frame.DataFrame'&gt;
+RangeIndex: 768 entries, 0 to 767
+Data columns (total 9 columns):
+ #   Column  Non-Null Count  Dtype  
+---  ------  --------------  -----  
+ 0   A       768 non-null    int64  
+ 1   B       768 non-null    int64  
+ 2   C       768 non-null    int64  
+ 3   D       768 non-null    int64  
+ 4   E       768 non-null    int64  
+ 5   F       768 non-null    float64
+ 6   G       768 non-null    float64
+ 7   H       768 non-null    int64  
+ 8   I       768 non-null    int64  
+dtypes: float64(2), int64(7)
+memory usage: 54.1 KB</pre></div>
+  <div class="table-wrap"><table class="t">
+    <tr><th>col</th><th>measurement</th><th>col</th><th>measurement</th></tr>
+    <tr><td>A</td><td>number of pregnancies</td><td>E</td><td>2-hour serum insulin</td></tr>
+    <tr><td>B</td><td>plasma glucose concentration</td><td>F</td><td>body mass index (BMI)</td></tr>
+    <tr><td>C</td><td>diastolic blood pressure</td><td>G</td><td>diabetes pedigree function (family history)</td></tr>
+    <tr><td>D</td><td>triceps skin-fold thickness</td><td>H</td><td>age (years)</td></tr>
+    <tr><td colspan="2"></td><td><strong>I</strong></td><td><strong>outcome: 1 = diabetes, 0 = not</strong> (the target)</td></tr>
+  </table></div>
+  <p>Keras wants NumPy arrays, so convert with <code>to_numpy()</code> and slice: every column except the last is a feature, the last column is the target.</p>
+  <div class="cell" data-label="DataFrame → array"><pre class="py">dataset = data.to_numpy()
+type(dataset)</pre>
+  <pre class="o" data-out="expr">numpy.ndarray</pre></div>
+  <div class="cell" data-label="x = all rows, all columns but the last; y = all rows, last column"><pre class="py">x = dataset[:, :-1]
+y = dataset[:, -1]
+print(x.shape, y.shape)</pre>
+  <pre class="o">(768, 8) (768,)</pre></div>
+  <div class="note plain"><div class="lbl">Reading <code>[:, :-1]</code></div><p>Before the comma: rows; after it: columns (chapter 6). <code>:</code> = all rows. <code>:-1</code> = from the start up to, but not including, the last column. <code>-1</code> alone = only the last column.</p></div>
+  <div class="cell" data-label="extra — a zero blood pressure or glucose isn't real: missing values in disguise"><pre class="py">print((data[['B', 'C', 'F']] == 0).sum())</pre>
+  <pre class="o">B     5
+C    35
+F    11
+dtype: int64</pre></div>
+  <div class="note trap"><div class="lbl">Check before you train</div><p><code>info()</code> said nothing is missing, but a glucose level or blood pressure of 0 is impossible for a living patient. Whoever made the file wrote 0 where the value was unknown. A careful analysis would treat those as <code>NaN</code> and fill or drop them (chapter 7). The model below uses the data as it is, as the original example does.</p></div>
+</section>
+
+<section class="section" id="s-define">
+  <div class="sec-head"><span class="sec-num">9.3</span><h2>Defining the model in Keras</h2></div>
+  <p><strong>Keras</strong> is a high-level deep-learning library that runs on top of TensorFlow. A <code>Sequential</code> model is a stack of layers: data flows through them in the order you <code>add</code> them.</p>
+  <pre class="static hl-py">from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+# define the model
+model = Sequential()
+model.add(Dense(12, input_shape=(8,), activation='relu'))
+model.add(Dense(8, activation='relu'))
+model.add(Dense(1, activation='sigmoid'))</pre>
+  <div class="table-wrap"><table class="t">
+    <tr><th>argument</th><th>means</th></tr>
+    <tr><td><code>12</code>, <code>8</code>, <code>1</code></td><td>the number of neurons in the layer</td></tr>
+    <tr><td><code>input_shape=(8,)</code></td><td>only on the first layer: each example arrives as 8 numbers (our 8 columns). Later layers work out their input size themselves.</td></tr>
+    <tr><td><code>activation='relu'</code></td><td>relu(z) = max(0, z): negatives become 0, positives pass through. The usual choice for hidden layers.</td></tr>
+    <tr><td><code>activation='sigmoid'</code></td><td>squashes any number into 0…1, so the single output reads as a probability. The usual choice for a yes/no output.</td></tr>
+  </table></div>
+  <div class="lab" id="lab-act">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">What relu and sigmoid do to a number</span></div>
+    <div class="lab-body">
+      <p class="hint">A neuron first computes z = weights · inputs + bias, then applies its activation. Drag z.</p>
+      <div class="row"><span class="mono" style="font-size:.84rem">z =</span><input type="range" id="ac-z" min="-6" max="6" step="0.1" value="1.5" style="flex:1;max-width:22rem"><span class="mono" id="ac-zv" style="min-width:3rem"></span></div>
+      <div class="actplots"><svg id="ac-relu" viewBox="0 0 260 180"></svg><svg id="ac-sig" viewBox="0 0 260 180"></svg></div>
+      <div class="explain" id="ac-exp"></div>
+    </div>
+  </div>
+  <div class="cell" data-label="extra — what one Dense layer computes, in plain NumPy: relu(x · W + b)"><pre class="py">rng = np.random.default_rng(0)
+W = rng.normal(size=(8, 12))        # one weight per input per neuron
+b = np.zeros(12)                    # one bias per neuron
+
+patient = x[0]                      # 8 numbers
+z = patient @ W + b                 # 12 weighted sums
+out = np.maximum(0, z)              # relu
+print(z.round(1))
+print(out.round(1))</pre>
+  <pre class="o">[-379.1  -39.1 -118.   -74.6 -187.9  100.6   82.   296.6  -25.7  111.4
+  -21.7  220.3]
+[  0.    0.    0.    0.    0.  100.6  82.  296.6   0.  111.4   0.  220.3]</pre></div>
+  <p>That's all a <code>Dense</code> layer is: a matrix multiplication, an addition and an activation. Training (next sections) is the process that replaces the random <code>W</code> and <code>b</code> with useful values.</p>
+</section>
+
+<section class="section" id="s-params">
+  <div class="sec-head"><span class="sec-num">9.4</span><h2>Counting parameters: <code>model.summary()</code></h2></div>
+  <pre class="static hl-py">model.summary()</pre>
+  <pre class="static-out">Model: "sequential_1"
+_________________________________________________________________
+Layer (type)                 Output Shape              Param #
+=================================================================
+dense_3 (Dense)              (None, 12)                108
+_________________________________________________________________
+dense_4 (Dense)              (None, 8)                 104
+_________________________________________________________________
+dense_5 (Dense)              (None, 1)                 9
+=================================================================
+Total params: 221
+Trainable params: 221
+Non-trainable params: 0
+_________________________________________________________________</pre>
+  <p>A dense layer has one weight for every (input, neuron) pair, plus one bias per neuron:</p>
+  <p style="text-align:center;font-family:var(--f-mono);font-size:1rem"><strong>parameters = inputs × neurons + neurons</strong></p>
+  <div class="cell" data-label="check Keras's numbers"><pre class="py">layers = [8, 12, 8, 1]     # inputs, then the neurons of each layer
+total = 0
+for n_in, n_out in zip(layers, layers[1:]):
+    p = n_in * n_out + n_out
+    total += p
+    print(f"{n_in:2} -> {n_out:2}: {n_in} x {n_out} weights + {n_out} biases = {p}")
+print("total:", total)</pre>
+  <pre class="o"> 8 -&gt; 12: 8 x 12 weights + 12 biases = 108
+12 -&gt;  8: 12 x 8 weights + 8 biases = 104
+ 8 -&gt;  1: 8 x 1 weights + 1 biases = 9
+total: 221</pre></div>
+  <div class="note plain"><div class="lbl">(None, 12)?</div><p>The output shape's first entry is the number of examples in a batch, which isn't fixed when the model is built, so Keras writes <code>None</code>. The 12 is the layer's output: one number per neuron.</p></div>
+  <div class="lab" id="lab-build">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Design a network, count its parameters</span></div>
+    <div class="lab-body">
+      <p class="hint">Change the number of inputs and the neurons per layer, add or remove hidden layers. The table is what <code>model.summary()</code> would report.</p>
+      <div class="layers" id="bd-layers"></div>
+      <div class="row"><button class="btn" id="bd-add">+ hidden layer</button><button class="btn" id="bd-reset">↺ the chapter's network</button></div>
+      <svg class="netsvg" id="bd-svg" viewBox="0 0 640 300" aria-label="the network you designed"></svg>
+      <div class="table-wrap"><table class="tests" id="bd-table"></table></div>
+      <pre class="static hl-py" id="bd-code" style="margin-top:.6rem"></pre>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-compile">
+  <div class="sec-head"><span class="sec-num">9.5</span><h2>Compiling: loss, optimizer, metrics</h2></div>
+  <p>Before training, tell Keras <em>how</em> to learn:</p>
+  <pre class="static hl-py"># compile the model
+model.compile(loss='binary_crossentropy', optimizer='adam', metrics=['accuracy'])</pre>
+  <div class="table-wrap"><table class="t">
+    <tr><th>argument</th><th>what it is</th><th>here</th></tr>
+    <tr><td><code>loss</code></td><td>the number training tries to make small: how wrong the predictions are</td><td><code>binary_crossentropy</code>: the standard loss for yes/no outputs. It punishes confident wrong answers heavily.</td></tr>
+    <tr><td><code>optimizer</code></td><td>the method that adjusts the weights to reduce the loss</td><td><code>adam</code>: a popular, robust variant of gradient descent that adapts its step size</td></tr>
+    <tr><td><code>metrics</code></td><td>extra numbers to report while training (not used for learning)</td><td><code>accuracy</code>: the share of correct yes/no answers</td></tr>
+  </table></div>
+  <div class="note key"><div class="lbl">Loss vs accuracy</div><p>Accuracy only checks which side of 0.5 a prediction falls on. The loss also cares <em>how</em> confident it was: predicting 0.51 for a true 1 counts as correct for accuracy but still has a sizeable loss. Training needs that smooth signal, which is why it optimises the loss and only reports accuracy.</p></div>
+</section>
+
+<section class="section" id="s-fit">
+  <div class="sec-head"><span class="sec-num">9.6</span><h2>Training: epochs and batches</h2></div>
+  <pre class="static hl-py">model.fit(x, y, epochs=150, batch_size=10)</pre>
+  <pre class="static-out">Epoch 1/150
+77/77 [==============================] - 0s 890us/step - loss: 0.4933 - accuracy: 0.7695
+Epoch 2/150
+77/77 [==============================] - 0s 903us/step - loss: 0.4977 - accuracy: 0.7578
+…
+Epoch 82/150
+77/77 [==============================] - 0s 840us/step - loss: 0.4690 - accuracy: 0.7786
+…</pre>
+  <div class="table-wrap"><table class="t">
+    <tr><th>term</th><th>means</th><th>here</th></tr>
+    <tr><td><strong>batch</strong></td><td>how many examples the model looks at before updating its weights once</td><td>10 patients</td></tr>
+    <tr><td><strong>step</strong></td><td>one batch, one update</td><td>768 / 10 → <strong>77</strong> steps per epoch (the last batch has 8)</td></tr>
+    <tr><td><strong>epoch</strong></td><td>one full pass through the whole training data</td><td>150 passes → 150 × 77 = 11,550 weight updates</td></tr>
+  </table></div>
+  <p>Then measure it and make a prediction for a new patient: 8 numbers in the same column order, inside a list (a batch of one).</p>
+  <pre class="static hl-py">loss, accuracy = model.evaluate(x, y)</pre>
+  <pre class="static-out">24/24 [==============================] - 0s 532us/step - loss: 0.4871 - accuracy: 0.7669</pre>
+  <pre class="static hl-py">pred = model.predict([[7, 147, 76, 0, 0, 39.4, 0.257, 43]])
+(pred &gt; 0.5).astype(int)</pre>
+  <pre class="static-out">array([[1]])</pre>
+  <p><code>predict</code> returns the sigmoid output, a probability. <code>pred &gt; 0.5</code> turns it into True/False and <code>.astype(int)</code> into 1/0: this patient is predicted to develop diabetes.</p>
+  <div class="note trap"><div class="lbl">Same trap as chapter 8</div><p><code>model.evaluate(x, y)</code> measures accuracy on the <strong>same data the network trained on</strong>, so the 77% is optimistic. Hold data back: <code>model.fit(x, y, epochs=150, batch_size=10, validation_split=0.2)</code> trains on 80% and reports <code>val_accuracy</code> on the other 20% after each epoch, or split first with <code>train_test_split</code> and evaluate on the test part. The live version below does that.</p></div>
+  <div class="note ok"><div class="lbl">Your numbers will differ</div><p>The weights start random and the batches are shuffled, so every training run ends slightly differently: one run might reach 76%, the next 79%. For repeatable runs, fix the seeds: <code>tf.keras.utils.set_random_seed(42)</code>.</p></div>
+</section>
+
+<section class="section" id="s-live">
+  <div class="sec-head"><span class="sec-num">9.7</span><h2>The same network, live in your browser</h2></div>
+  <p>scikit-learn has a basic neural network too: <code>MLPClassifier</code> ("multi-layer perceptron"). It can't do what Keras does at scale (no GPUs, no custom layers), but for this network it's equivalent, and it runs here. Hidden layers of 12 and 8 relu neurons, a single logistic (= sigmoid) output for two classes, the <code>adam</code> optimizer, batches of 10:</p>
+  <div class="cell" data-label="hold back 20% for an honest test"><pre class="py">from sklearn.model_selection import train_test_split
+x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.2, random_state=42)
+print(x_train.shape, x_test.shape)</pre>
+  <pre class="o">(614, 8) (154, 8)</pre></div>
+  <div class="cell" data-label="the 8 → 12 → 8 → 1 network, 150 epochs (a few seconds)"><pre class="py">from sklearn.neural_network import MLPClassifier
+
+net = MLPClassifier(hidden_layer_sizes=(12, 8), activation='relu', solver='adam',
+                    batch_size=10, max_iter=150, random_state=42)
+net.fit(x_train, y_train)
+print("train accuracy:", round(net.score(x_train, y_train), 3))
+print("test accuracy: ", round(net.score(x_test, y_test), 3))</pre>
+  <pre class="o">train accuracy: 0.8
+test accuracy:  0.714</pre></div>
+  <div class="cell" data-label="same parameter count as Keras: 221"><pre class="py">sum(w.size for w in net.coefs_) + sum(b.size for b in net.intercepts_)</pre>
+  <pre class="o" data-out="expr">221</pre></div>
+  <div class="cell" data-label="the patient from 9.6: probability, then 0/1"><pre class="py">patient = [[7, 147, 76, 0, 0, 39.4, 0.257, 43]]
+print(net.predict_proba(patient)[0][1])
+print(net.predict(patient))</pre>
+  <pre class="o">0.7293548034892632
+[1.]</pre></div>
+  <div class="cell" data-label="extra — the loss after each epoch (it should go down)"><pre class="py">import matplotlib.pyplot as plt
+plt.plot(net.loss_curve_)
+plt.xlabel("epoch")
+plt.ylabel("loss")
+plt.title("training loss");</pre>
+  <img class="o-img" src="assets/plots/l9-12-1.png" alt=""></div>
+  <p>Neural networks learn much better when every input is on a similar scale. Here glucose is in the hundreds while the pedigree function is below 1. <code>StandardScaler</code> rescales each column to mean 0 and standard deviation 1. Learn the scaling from the training data only (chapter 8's leak again), then apply it to both:</p>
+  <div class="cell" data-label="extra — scale the inputs first, and compare"><pre class="py">from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler().fit(x_train)
+net2 = MLPClassifier(hidden_layer_sizes=(12, 8), activation='relu', solver='adam',
+                     batch_size=10, max_iter=150, random_state=42)
+net2.fit(scaler.transform(x_train), y_train)
+print("test accuracy, scaled inputs:", round(net2.score(scaler.transform(x_test), y_test), 3))</pre>
+  <pre class="o">test accuracy, scaled inputs: 0.74</pre></div>
+  <div class="lab" id="lab-train">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Train your own network</span></div>
+    <div class="lab-body">
+      <p class="hint">Choose the hidden layers (comma-separated sizes), the number of epochs and whether to scale the inputs, then train. Watch the training and test accuracy: a big gap between them means the network memorised the training patients (overfitting). To keep it quick in the browser, the lab uses batches of 32 (up to 4 layers of 256 neurons, 500 epochs).</p>
+      <div class="row"><span class="mono" style="font-size:.8rem">hidden layers</span><input class="txt" id="tr-h" value="12, 8" size="10" spellcheck="false"><span class="mono" style="font-size:.8rem">epochs</span><input class="txt" id="tr-e" value="150" size="5"><label class="mono" style="font-size:.8rem"><input type="checkbox" id="tr-s" checked> scale inputs</label><button class="btn primary" id="tr-go">▶ train</button><span class="muted" id="tr-status" style="font-size:.85rem"></span></div>
+      <div class="row" id="tr-stats"></div>
+      <div id="tr-img"></div>
+      <div class="explain" id="tr-exp">Try <code>12, 8</code> with and without scaling, then a bigger network like <code>100, 100</code> with 200 epochs.</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-gpu">
+  <div class="sec-head"><span class="sec-num">9.8</span><h2>GPUs and Google Colab</h2></div>
+  <p>Training a network is mostly multiplying large matrices, exactly what a graphics card (<strong>GPU</strong>) is built to do in parallel. This network is tiny and trains in seconds on a CPU, but image or language models can be hundreds of times faster on a GPU. TensorFlow uses one automatically if it can find one. To check:</p>
+  <pre class="static hl-py">import tensorflow as tf
+print(tf.config.list_physical_devices('GPU'))</pre>
+  <pre class="static-out">[PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')]</pre>
+  <p>An empty list <code>[]</code> means no GPU: everything runs on the CPU (just slower). <code>len(tf.config.list_physical_devices('GPU'))</code> gives the count.</p>
+  <p>If your computer has no suitable GPU, <strong>Google Colab</strong> gives you a Jupyter notebook in the browser with TensorFlow, Keras, scikit-learn and pandas already installed, and free (time-limited) GPU access:</p>
+  <ol class="steps">
+    <li>Open <strong>colab.research.google.com</strong> and create a new notebook.</li>
+    <li><strong>Runtime → Change runtime type → Hardware accelerator: GPU</strong> (T4), then save.</li>
+    <li>Upload your data file. Colab runs on a machine in the cloud, so it can't see the files on your computer:</li>
+  </ol>
+  <pre class="static hl-py">from google.colab import files
+files.upload()          # opens a file picker; the file lands in Colab's working folder
+
+from numpy import loadtxt
+dataset = loadtxt('pima-indians-diabetes.csv', delimiter=',')</pre>
+  <pre class="static-out">Saving pima-indians-diabetes.csv to pima-indians-diabetes.csv</pre>
+  <div class="note key"><div class="lbl"><code>np.loadtxt</code> vs <code>pd.read_csv</code></div><p>For a file that's all numbers, <code>numpy.loadtxt(file, delimiter=',')</code> reads it straight into an array, with no DataFrame step and no <code>to_numpy()</code>. <code>pd.read_csv</code> is better when there are headers, text columns or missing values.</p></div>
+  <div class="cell" data-label="loadtxt works here too"><pre class="py">from numpy import loadtxt
+dataset2 = loadtxt('pima-indians-diabetes.csv', delimiter=',')
+print(dataset2.shape)
+dataset2[:3]</pre>
+  <pre class="o">(768, 9)
+array([[  6.   , 148.   ,  72.   ,  35.   ,   0.   ,  33.6  ,   0.627,
+         50.   ,   1.   ],
+       [  1.   ,  85.   ,  66.   ,  29.   ,   0.   ,  26.6  ,   0.351,
+         31.   ,   0.   ],
+       [  8.   , 183.   ,  64.   ,   0.   ,   0.   ,  23.3  ,   0.672,
+         32.   ,   1.   ]])</pre></div>
+  <div class="note trap"><div class="lbl">Colab forgets</div><p>Uploaded files and installed packages live on a temporary machine. When the session ends (after inactivity, or a time limit) they're gone and you upload again. For anything you want to keep, mount Google Drive (<code>from google.colab import drive; drive.mount('/content/drive')</code>) and read and save files there.</p></div>
+</section>
+
+<section class="section" id="s-quiz">
+  <div class="sec-head"><span class="sec-num">✓</span><h2>Check yourself</h2></div>
+  <div class="quiz" data-id="l9">
+    <div class="quiz-top"><h3>Chapter 9 quiz</h3><span class="quiz-score"></span></div>
+    <div class="q" data-a="2"><div class="q-text">What does one neuron in a Dense layer compute?</div>
+      <div class="q-opts"><button class="q-opt">The average of its inputs</button><button class="q-opt">The largest input</button><button class="q-opt">activation(weights · inputs + bias)</button><button class="q-opt">A random number</button></div>
+      <div class="q-fb">A weighted sum plus a bias, passed through the activation function.</div></div>
+    <div class="q" data-a="0"><div class="q-text">Why does only the first layer get <code>input_shape=(8,)</code>?</div>
+      <div class="q-opts"><button class="q-opt">Later layers know their input size from the layer before</button><button class="q-opt">Only the first layer has inputs</button><button class="q-opt">It's optional everywhere</button><button class="q-opt">8 is the number of layers</button></div>
+      <div class="q-fb">The first layer has to be told that each example is 8 numbers; after that, each layer's input is the previous layer's output.</div></div>
+    <div class="q" data-a="3"><div class="q-text">Why does the output layer use <code>sigmoid</code>?</div>
+      <div class="q-opts"><button class="q-opt">It's faster than relu</button><button class="q-opt">It turns negatives into 0</button><button class="q-opt">Keras requires it</button><button class="q-opt">It squashes the output into 0…1, a probability for a yes/no answer</button></div>
+      <div class="q-fb">sigmoid(z) is always between 0 and 1. relu is for hidden layers.</div></div>
+    <div class="q" data-a="1"><div class="q-text">How many parameters does <code>Dense(12, input_shape=(8,))</code> have?</div>
+      <div class="q-opts"><button class="q-opt">96</button><button class="q-opt">108</button><button class="q-opt">20</button><button class="q-opt">12</button></div>
+      <div class="q-fb">8 × 12 = 96 weights, plus 12 biases = 108.</div></div>
+    <div class="q" data-a="2"><div class="q-text">768 examples, <code>batch_size=10</code>, <code>epochs=150</code>. How many steps per epoch?</div>
+      <div class="q-opts"><button class="q-opt">10</button><button class="q-opt">150</button><button class="q-opt">77</button><button class="q-opt">768</button></div>
+      <div class="q-fb">768 / 10 = 76.8, rounded up to 77 batches (the last one is smaller).</div></div>
+    <div class="q" data-a="0"><div class="q-text">What does the optimizer do?</div>
+      <div class="q-opts"><button class="q-opt">Adjusts the weights to reduce the loss</button><button class="q-opt">Measures accuracy</button><button class="q-opt">Chooses the number of layers</button><button class="q-opt">Loads the data faster</button></div>
+      <div class="q-fb">The loss says how wrong the model is; the optimizer (here <code>adam</code>) changes the weights to make it less wrong.</div></div>
+    <div class="q" data-a="3"><div class="q-text">The notebook reports 77% from <code>model.evaluate(x, y)</code> on the training data. What's the problem?</div>
+      <div class="q-opts"><button class="q-opt">None</button><button class="q-opt">evaluate can't compute accuracy</button><button class="q-opt">77% is too low to be real</button><button class="q-opt">It's measured on data the model trained on, so it's optimistic</button></div>
+      <div class="q-fb">Use <code>validation_split</code> or a separate test set.</div></div>
+    <div class="q" data-a="1"><div class="q-text"><code>model.predict(...)</code> returns <code>[[0.63]]</code>. What does <code>(pred &gt; 0.5).astype(int)</code> give?</div>
+      <div class="q-opts"><button class="q-opt"><code>[[0]]</code></button><button class="q-opt"><code>[[1]]</code></button><button class="q-opt"><code>0.63</code></button><button class="q-opt"><code>True</code></button></div>
+      <div class="q-fb">0.63 &gt; 0.5 is True, and True as an int is 1: predicted positive.</div></div>
+    <div class="q" data-a="2"><div class="q-text"><code>tf.config.list_physical_devices('GPU')</code> returns <code>[]</code>. What does that mean?</div>
+      <div class="q-opts"><button class="q-opt">TensorFlow isn't installed</button><button class="q-opt">The GPU is busy</button><button class="q-opt">No GPU found; TensorFlow will use the CPU</button><button class="q-opt">The model has no layers</button></div>
+      <div class="q-fb">Training still works, only slower. In Colab, switch the runtime to GPU.</div></div>
+    <div class="q" data-a="0"><div class="q-text">Why rescale the inputs (for example with StandardScaler) before training a network?</div>
+      <div class="q-opts"><button class="q-opt">Inputs on very different scales make learning slow and unstable</button><button class="q-opt">Networks can't read integers</button><button class="q-opt">It reduces the number of parameters</button><button class="q-opt">It removes missing values</button></div>
+      <div class="q-fb">Glucose in the hundreds next to a pedigree below 1: scaling puts every column on a comparable footing.</div></div>
+    <div class="row"><button class="btn quiz-reset">↺ try again</button></div>
+  </div>
+</section>
+
+<section class="section" id="s-sum">
+  <div class="sec-head"><span class="sec-num">★</span><h2>Summary</h2></div>
+  <div class="summary"><ul>
+    <li>A neural network is layers of neurons; each computes <code>activation(weights · inputs + bias)</code>. Training finds the weights.</li>
+    <li>Data: <code>pd.read_csv(..., names=[...])</code> → <code>to_numpy()</code> → <code>x = dataset[:, :-1]</code>, <code>y = dataset[:, -1]</code> (or <code>np.loadtxt</code> for all-number files).</li>
+    <li>Keras: <code>model = Sequential()</code>; <code>model.add(Dense(12, input_shape=(8,), activation='relu'))</code>; … ; <code>Dense(1, activation='sigmoid')</code> for a yes/no output.</li>
+    <li>Parameters per dense layer = inputs × neurons + neurons; <code>model.summary()</code> lists them (8→12→8→1: 221).</li>
+    <li><code>model.compile(loss='binary_crossentropy', optimizer='adam', metrics=['accuracy'])</code>.</li>
+    <li><code>model.fit(x, y, epochs=150, batch_size=10)</code>: an epoch is a pass over all data, a batch is examples per update. Evaluate on data the model didn't train on.</li>
+    <li><code>model.predict([[...]])</code> gives a probability; <code>(pred &gt; 0.5).astype(int)</code> gives 0/1.</li>
+    <li>Scale inputs (<code>StandardScaler</code>). GPUs speed up training; Colab offers one free (Runtime → Change runtime type), with <code>files.upload()</code> for data.</li>
+  </ul></div>
+</section>
+
+<div id="lec-nav"></div>
+</main>
+<aside class="toc"></aside>
+</div>
+
+<script>
+document.addEventListener('ds:ready', () => {
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = window.DS_ESC, HL = window.DS_HL, K = window.DS_KERNEL;
+  const hl = s => HL ? HL(s) : esc(s);
+
+  /* draw a layered network into an svg (big layers are drawn with a gap) */
+  function drawNet(svg, sizes, names) {
+    const W = 640, H = 300, MAXN = 12, R = 8;
+    const xs = sizes.map((_, i) => 60 + i * (W - 120) / Math.max(1, sizes.length - 1));
+    const nodes = sizes.map((n, i) => {
+      const shown = n > MAXN ? MAXN : n;
+      const gap = (H - 70) / Math.max(shown, 1);
+      return Array.from({ length: shown }, (_, k) => ({ x: xs[i], y: 30 + gap / 2 + k * gap, dots: n > MAXN && k === MAXN / 2 }));
+    });
+    let s = '';
+    for (let i = 0; i + 1 < nodes.length; i++) for (const a of nodes[i]) for (const b of nodes[i + 1]) if (!a.dots && !b.dots) s += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+    nodes.forEach((layer, i) => {
+      const cls = i === 0 ? 'in' : i === nodes.length - 1 ? 'out' : 'hid';
+      layer.forEach(nd => { s += nd.dots ? `<text x="${nd.x}" y="${nd.y + 4}" text-anchor="middle">⋮</text>` : `<circle class="${cls}" cx="${nd.x}" cy="${nd.y}" r="${R}"/>`; });
+      s += `<text x="${xs[i]}" y="${H - 14}" text-anchor="middle">${esc(names[i])}</text><text x="${xs[i]}" y="${H - 28}" text-anchor="middle" style="font-weight:700">${sizes[i]}</text>`;
+    });
+    svg.innerHTML = s;
+  }
+  drawNet($('#net-hero'), [8, 12, 8, 1], ['input', 'relu', 'relu', 'sigmoid']);
+
+  /* ---------- activations ---------- */
+  (function () {
+    const relu = z => Math.max(0, z), sig = z => 1 / (1 + Math.exp(-z));
+    function plot(svg, f, lo, hi, name, z) {
+      const px = v => 25 + (v + 6) / 12 * 225, py = v => 155 - (v - lo) / (hi - lo) * 130;
+      let pts = ''; for (let v = -6; v <= 6.001; v += 0.1) pts += `${px(v).toFixed(1)},${py(f(v)).toFixed(1)} `;
+      svg.innerHTML = `<line x1="25" y1="${py(0)}" x2="250" y2="${py(0)}" stroke="var(--line2)"/><line x1="${px(0)}" y1="20" x2="${px(0)}" y2="160" stroke="var(--line2)"/>`
+        + `<polyline points="${pts}" fill="none" stroke="var(--py-blue)" stroke-width="2.2"/>`
+        + `<line x1="${px(z)}" y1="${py(0)}" x2="${px(z)}" y2="${py(f(z))}" stroke="var(--coral)" stroke-dasharray="3 3"/><circle cx="${px(z)}" cy="${py(f(z))}" r="5" fill="var(--coral)"/>`
+        + `<text x="30" y="16">${name}(${z.toFixed(1)}) = ${f(z).toFixed(3)}</text><text x="232" y="${py(0) + 14}">z</text>`;
+    }
+    function draw() {
+      const z = +$('#ac-z').value; $('#ac-zv').textContent = z.toFixed(1);
+      plot($('#ac-relu'), relu, -1, 6.5, 'relu', z); plot($('#ac-sig'), sig, -0.1, 1.15, 'sigmoid', z);
+      const s = sig(z);
+      $('#ac-exp').innerHTML = (z < 0 ? `<b>relu</b> turns the negative ${z.toFixed(1)} into 0: the neuron is "off". ` : `<b>relu</b> passes ${z.toFixed(1)} through unchanged. `) + `<b>sigmoid</b> gives ${s.toFixed(3)}: ` + (s > 0.5 ? `above 0.5, so as an output it would mean "yes" (with ${(s * 100).toFixed(0)}% confidence).` : s < 0.5 ? `below 0.5, so as an output it would mean "no".` : 'exactly on the fence.') + (Math.abs(z) > 4 ? ' Far from 0, sigmoid flattens out: big changes in z barely change the output.' : '');
+    }
+    $('#ac-z').addEventListener('input', draw); draw();
+  })();
+
+  /* ---------- network builder ---------- */
+  (function () {
+    let inp = 8, hidden = [12, 8];
+    function draw() {
+      const L = $('#bd-layers');
+      L.innerHTML = `<div class="ly"><span class="nm">inputs</span><input class="txt" type="number" min="1" max="1000" value="${inp}" data-k="in" style="width:5.5rem"></div>`
+        + hidden.map((h, i) => `<div class="ly"><span class="nm">hidden ${i + 1} (relu)</span><input class="txt" type="number" min="1" max="1000" value="${h}" data-k="${i}" style="width:5.5rem"><button class="btn" data-del="${i}" ${hidden.length <= 1 ? 'disabled' : ''}>remove</button></div>`).join('')
+        + '<div class="ly"><span class="nm">output (sigmoid)</span><span class="mono" style="font-size:.84rem">1</span></div>';
+      $$('#bd-layers input').forEach(e => e.addEventListener('change', () => { const v = Math.max(1, Math.min(1000, parseInt(e.value, 10) || 1)); if (e.dataset.k === 'in') inp = v; else hidden[+e.dataset.k] = v; draw(); }));
+      $$('#bd-layers [data-del]').forEach(b => b.addEventListener('click', () => { hidden.splice(+b.dataset.del, 1); draw(); }));
+      const sizes = [inp, ...hidden, 1];
+      drawNet($('#bd-svg'), sizes, ['input', ...hidden.map(() => 'relu'), 'sigmoid']);
+      let total = 0;
+      const rows = sizes.slice(1).map((n, i) => { const p = sizes[i] * n + n; total += p; return `<tr><td>dense_${i + 1} (Dense)</td><td>(None, ${n})</td><td>${sizes[i]} × ${n} + ${n} = <b>${p.toLocaleString()}</b></td></tr>`; });
+      $('#bd-table').innerHTML = '<tr><th>Layer (type)</th><th>Output Shape</th><th>Param #</th></tr>' + rows.join('') + `<tr><td colspan="2"><b>Total params</b></td><td><b>${total.toLocaleString()}</b></td></tr>`;
+      const code = ['model = Sequential()', `model.add(Dense(${hidden[0]}, input_shape=(${inp},), activation='relu'))`, ...hidden.slice(1).map(h => `model.add(Dense(${h}, activation='relu'))`), "model.add(Dense(1, activation='sigmoid'))"].join('\n');
+      $('#bd-code').innerHTML = hl(code);
+    }
+    $('#bd-add').addEventListener('click', () => { if (hidden.length < 6) { hidden.push(8); draw(); } });
+    $('#bd-reset').addEventListener('click', () => { inp = 8; hidden = [12, 8]; draw(); });
+    draw();
+  })();
+
+  /* ---------- train your own ---------- */
+  (function () {
+    $('#tr-go').addEventListener('click', async () => {
+      const hs = $('#tr-h').value.split(',').map(s => parseInt(s.trim(), 10)).filter(n => n > 0 && n <= 256).slice(0, 4);
+      const ep = Math.max(1, Math.min(500, parseInt($('#tr-e').value, 10) || 150));
+      const sc = $('#tr-s').checked;
+      if (!hs.length) { $('#tr-exp').textContent = 'Type at least one layer size, e.g. 12, 8.'; return; }
+      $('#tr-status').textContent = 'training in Python…'; $('#tr-go').disabled = true;
+      const code = `import numpy as _np, pandas as _pd, json as _j, warnings as _w
+from sklearn.neural_network import MLPClassifier as _MLP
+from sklearn.model_selection import train_test_split as _tts
+from sklearn.preprocessing import StandardScaler as _SS
+import matplotlib.pyplot as _plt
+_w.filterwarnings("ignore")
+_ds = _pd.read_csv('pima-indians-diabetes.csv', header=None).to_numpy()
+_xtr, _xte, _ytr, _yte = _tts(_ds[:, :-1], _ds[:, -1], test_size=0.2, random_state=42)
+if ${sc ? 'True' : 'False'}:
+    _s = _SS().fit(_xtr); _xtr, _xte = _s.transform(_xtr), _s.transform(_xte)
+_n = _MLP(hidden_layer_sizes=${JSON.stringify(hs).replace('[', '(').replace(']', ',)')}, activation='relu', solver='adam', batch_size=32, max_iter=${ep}, random_state=42).fit(_xtr, _ytr)
+_p = sum(w.size for w in _n.coefs_) + sum(b.size for b in _n.intercepts_)
+_plt.figure(figsize=(5, 2.6)); _plt.plot(_n.loss_curve_); _plt.xlabel("epoch"); _plt.ylabel("training loss"); _plt.tight_layout()
+print("@@" + _j.dumps({"tr": _n.score(_xtr, _ytr), "te": _n.score(_xte, _yte), "p": int(_p), "it": int(_n.n_iter_)}))`;
+      try {
+        const r = await K.run(code);
+        const line = (r.out || '').split('\n').find(l => l.startsWith('@@'));
+        if (!line) { $('#tr-stats').innerHTML = ''; $('#tr-img').innerHTML = ''; $('#tr-exp').innerHTML = `<b>Something went wrong:</b> <code>${esc(r.err || 'no result')}</code>`; return; }
+        const d = JSON.parse(line.slice(2));
+        const st = (k, v) => `<span class="stat"><span class="k2">${k}</span><span class="v">${v}</span></span>`;
+        $('#tr-stats').innerHTML = st('train accuracy', (d.tr * 100).toFixed(1) + '%') + st('test accuracy', (d.te * 100).toFixed(1) + '%') + st('parameters', d.p.toLocaleString()) + st('epochs run', d.it);
+        $('#tr-img').innerHTML = r.imgs && r.imgs.length ? `<img src="data:image/png;base64,${r.imgs[0]}" alt="training loss per epoch" style="max-width:100%;background:#fff;border:1px solid var(--line);border-radius:8px">` : '';
+        const gap = d.tr - d.te;
+        let msg = gap > 0.1 ? `<b>Overfitting:</b> ${(gap * 100).toFixed(0)} points better on the training patients than on new ones. The network has enough parameters (${d.p.toLocaleString()}) to memorise ${614} patients.` : `<b>Train and test are close</b>, so the network generalises about as well as it fits.`;
+        if (!sc) msg += ' Inputs are unscaled: compare with "scale inputs" ticked.';
+        if (d.it < ep) msg += ` Training stopped early after ${d.it} epochs because the loss stopped improving.`;
+        $('#tr-exp').innerHTML = msg + ' For this dataset, around 75–80% on the test set is typical; the data simply doesn\'t contain enough information to do much better.';
+      } catch (e) { $('#tr-exp').textContent = 'Could not start Python: ' + e.message; }
+      finally { $('#tr-status').textContent = ''; $('#tr-go').disabled = false; }
+    });
+  })();
+});
+</script>
+</body>
+</html>

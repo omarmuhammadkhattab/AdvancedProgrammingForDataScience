@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch 8 · Machine Learning with scikit-learn — Advanced Programming for Data Science</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=5">
+<script src="assets/site.js?v=4"></script>
+<style>
+table.bow{border-collapse:collapse;font-family:var(--f-mono);font-size:.74rem;margin:.4rem 0;background:var(--code-bg)}
+table.bow th,table.bow td{border:1px solid var(--line);padding:.2rem .4rem;text-align:center;white-space:nowrap}
+table.bow th{background:var(--panel2);color:var(--muted);font-weight:600}
+table.bow th.msg{text-align:left;max-width:15rem;overflow:hidden;text-overflow:ellipsis}
+table.bow td.nz{background:var(--py-yellow);color:#14212b;font-weight:700}
+table.bow td.z{color:var(--line2)}
+.meter{height:16px;border-radius:8px;background:var(--green-soft);border:1px solid var(--line2);overflow:hidden;margin:.4rem 0}
+.meter div{height:100%;background:var(--coral);transition:width .4s}
+.words{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0}
+.words span{font-family:var(--f-mono);font-size:.76rem;border-radius:5px;padding:.1rem .45rem;border:1px solid var(--line2)}
+.words span.sp{background:var(--coral-soft);color:var(--coral);border-color:var(--coral)}
+.words span.hm{background:var(--green-soft);color:var(--green);border-color:var(--green)}
+.words span.un{color:var(--muted);text-decoration:line-through}
+.order{display:grid;gap:.35rem;margin:.5rem 0}
+.order button{text-align:left;font-family:var(--f-mono);font-size:.8rem}
+.order button .n{display:inline-block;min-width:1.4rem;font-weight:700;color:var(--py-blue)}
+</style>
+</head>
+<body data-page="l8" data-files="sms.tsv">
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow">chapter 8 <b>·</b> machine learning with scikit-learn</div>
+      <h1>Teach a program to <span class="u">spot spam</span> from 5,572 examples.</h1>
+      <p class="lead">A complete machine-learning project in a few lines of <strong>scikit-learn</strong>. Load real text messages labelled spam or not, turn the labels and the words into numbers (<code>LabelEncoder</code>, <code>CountVectorizer</code>), split the data into training and test sets, train a Naive Bayes classifier, measure its accuracy, and try it on messages you write yourself. All of it runs right here in your browser.</p>
+      <div class="tags"><span>supervised learning</span><span>read_table</span><span>LabelEncoder</span><span>CountVectorizer</span><span>bag of words</span><span>sparse matrix</span><span>train_test_split</span><span>MultinomialNB</span><span>fit · predict</span><span>accuracy_score</span></div>
+      <div class="meta"><span><b>Builds on:</b> pandas (chapter 7), NumPy arrays (chapter 6)</span><span><b>Hands-on:</b> 33 live cells · 3 labs · quiz</span></div>
+    </div>
+    <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> model = MultinomialNB()<br><span class="p">&gt;&gt;&gt;</span> model.fit(x_train, y_train)<br><span class="p">&gt;&gt;&gt;</span> y_predict = model.predict(x_test)<br><span class="p">&gt;&gt;&gt;</span> accuracy_score(y_test, y_predict)<br><span class="o">0.98</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
+  </div>
+</header>
+
+<div class="page">
+<main class="content">
+
+<section class="section" id="s-ml">
+  <div class="sec-head"><span class="sec-num">8.1</span><h2>The idea: learn from labelled examples</h2></div>
+  <p>Writing rules for spam by hand ("contains <em>free</em>", "contains <em>win</em>"…) never ends, and spammers adapt. <strong>Machine learning</strong> flips it round: show the program thousands of messages that are already labelled, and let it work out which words go with which label. This is <strong>supervised learning</strong>, and because the answer is one of a few categories (spam / not spam), it's a <strong>classification</strong> problem.</p>
+  <div class="table-wrap"><table class="t">
+    <tr><th>term</th><th>here</th><th>usual name in code</th></tr>
+    <tr><td><strong>features</strong></td><td>what the model looks at: the words of each message</td><td><code>x</code> (or <code>X</code>)</td></tr>
+    <tr><td><strong>label / target</strong></td><td>what it should predict: spam or ham (ham = not spam)</td><td><code>y</code></td></tr>
+    <tr><td><strong>training set</strong></td><td>the examples the model learns from</td><td><code>x_train</code>, <code>y_train</code></td></tr>
+    <tr><td><strong>test set</strong></td><td>examples held back to check it on messages it has never seen</td><td><code>x_test</code>, <code>y_test</code></td></tr>
+  </table></div>
+  <p><strong>scikit-learn</strong> (imported as <code>sklearn</code>) is Python's standard machine-learning library. Everything in it follows the same small set of verbs, so once you've used one model you can use them all:</p>
+  <pre class="static hl-py">model.fit(x_train, y_train)      # learn from examples
+model.predict(x_test)            # give answers for new examples
+
+v.fit_transform(texts)           # learn a conversion AND apply it (training data)
+v.transform(new_texts)           # apply the learned conversion (anything new)</pre>
+</section>
+
+<section class="section" id="s-data">
+  <div class="sec-head"><span class="sec-num">8.2</span><h2>The data</h2></div>
+  <p>The file <code>sms.tsv</code> holds 5,572 real text messages, each labelled <code>ham</code> or <code>spam</code>. It's a public research dataset (the <em>SMS Spam Collection</em> from the UCI Machine Learning Repository). In a <strong>TSV</strong> file each line is a row and a <strong>tab</strong> separates the columns, so read it with <code>pd.read_table</code>, which splits on tabs. The file has no header line, so give the column names yourself:</p>
+  <div class="cell" data-label="load the messages (the file is already in this page's Python folder)"><pre class="py">import pandas as pd
+data = pd.read_table("sms.tsv", names=["label", "msg"])
+data.head()</pre>
+  <pre class="o" data-out="expr">  label                                                msg
+0   ham  Go until jurong point, crazy.. Available only ...
+1   ham                      Ok lar... Joking wif u oni...
+2  spam  Free entry in 2 a wkly comp to win FA Cup fina...
+3   ham  U dun say so early hor... U c already then say...
+4   ham  Nah I don't think he goes to usf, he lives aro...</pre></div>
+  <div class="cell" data-label="5,572 rows, no missing values, both columns text"><pre class="py">data.info()</pre>
+  <pre class="o">&lt;class 'pandas.core.frame.DataFrame'&gt;
+RangeIndex: 5572 entries, 0 to 5571
+Data columns (total 2 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   label   5572 non-null   object
+ 1   msg     5572 non-null   object
+dtypes: object(2)
+memory usage: 43.6+ KB</pre></div>
+  <div class="cell" data-label="extra — how many of each? (look again at this in 8.8)"><pre class="py">data.label.value_counts()</pre>
+  <pre class="o" data-out="expr">label
+ham     4825
+spam     747
+Name: count, dtype: int64</pre></div>
+  <div class="cell" data-label="extra — read a few spam messages"><pre class="py">for m in data[data.label == "spam"].msg.head(3):
+    print("-", m)</pre>
+  <pre class="o">- Free entry in 2 a wkly comp to win FA Cup final tkts 21st May 2005. Text FA to 87121 to receive entry question(std txt rate)T&amp;C's apply 08452810075over18's
+- FreeMsg Hey there darling it's been 3 week's now and no word back! I'd like some fun you up for it still? Tb ok! XxX std chgs to send, £1.50 to rcv
+- WINNER!! As a valued network customer you have been selected to receivea £900 prize reward! To claim call 09061701461. Claim code KL341. Valid 12 hours only.</pre></div>
+  <div class="note plain"><div class="lbl"><code>data.label</code> or <code>data["label"]</code>?</div><p>Both give the column. The dot form is shorter, but it only works when the column name is a valid Python name and doesn't clash with a DataFrame method (a column called <code>count</code> or <code>shape</code> would). The bracket form always works.</p></div>
+</section>
+
+<section class="section" id="s-labels">
+  <div class="sec-head"><span class="sec-num">8.3</span><h2>Labels to numbers: <code>LabelEncoder</code></h2></div>
+  <p>Models work with numbers, not words. <code>LabelEncoder</code> gives each distinct label a number, in alphabetical order: <code>ham</code> → 0, <code>spam</code> → 1.</p>
+  <div class="cell" data-label="import it"><pre class="py">from sklearn.preprocessing import LabelEncoder</pre></div>
+  <div class="cell" data-label="before: text"><pre class="py">data.label.head()</pre>
+  <pre class="o" data-out="expr">0     ham
+1     ham
+2    spam
+3     ham
+4     ham
+Name: label, dtype: object</pre></div>
+  <div class="cell" data-label="fit_transform: learn the labels, then convert them"><pre class="py">data.label = LabelEncoder().fit_transform(data.label)
+data.label.head()</pre>
+  <pre class="o" data-out="expr">0    0
+1    0
+2    1
+3    0
+4    0
+Name: label, dtype: int32</pre></div>
+  <div class="cell" data-label="the features and the target"><pre class="py">x = data.msg
+y = data.label</pre></div>
+  <div class="cell" data-label="extra — keep the encoder to see (and undo) the mapping"><pre class="py">enc = LabelEncoder()
+codes = enc.fit_transform(["ham", "spam", "ham", "spam", "spam"])
+print(enc.classes_, codes, enc.inverse_transform([0, 1]))</pre>
+  <pre class="o">['ham' 'spam'] [0 1 0 1 1] ['ham' 'spam']</pre></div>
+</section>
+
+<section class="section" id="s-bow">
+  <div class="sec-head"><span class="sec-num">8.4</span><h2>Text to numbers: <code>CountVectorizer</code></h2></div>
+  <p>The messages themselves need to become numbers too. The simplest way is a <strong>bag of words</strong>: build a vocabulary of every word that appears, then describe each message by <em>how many times</em> it uses each word. Word order is thrown away, as if the words were tipped into a bag. <code>CountVectorizer</code> does exactly this. First on six short messages, so you can see it:</p>
+  <div class="cell" data-label="import and create the vectorizer"><pre class="py">from sklearn.feature_extraction.text import CountVectorizer
+v = CountVectorizer()</pre></div>
+  <div class="cell" data-label="six small messages; fit_transform learns the vocabulary and counts"><pre class="py">msg_data = ["Hello", "This is Python", "My name is Ahmed Mohamed Ahmed",
+            "My number is 9999-9999", "Hi", "What's up"]
+s = v.fit_transform(msg_data)</pre></div>
+  <div class="cell" data-label="the vocabulary: every word found, sorted"><pre class="py">v.get_feature_names_out()</pre>
+  <pre class="o" data-out="expr">array(['9999', 'ahmed', 'hello', 'hi', 'is', 'mohamed', 'my', 'name',
+       'number', 'python', 'this', 'up', 'what'], dtype=object)</pre></div>
+  <div class="cell" data-label="the counts: one row per message, one column per word"><pre class="py">s.toarray()</pre>
+  <pre class="o" data-out="expr">array([[0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0],
+       [0, 2, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+       [2, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0],
+       [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1]], dtype=int64)</pre></div>
+  <p>Row 3 is <em>"My name is Ahmed Mohamed Ahmed"</em>: a <strong>2</strong> under <code>ahmed</code>, 1 under <code>is</code>, <code>mohamed</code>, <code>my</code> and <code>name</code>. Row 4 has a 2 under <code>9999</code>: the dash split <em>9999-9999</em> into two copies of the same "word".</p>
+  <div class="note key"><div class="lbl">What counts as a word</div><p>By default CountVectorizer <strong>lower-cases</strong> everything (<em>Hello</em> and <em>hello</em> are the same word), splits on anything that isn't a letter or digit, and <strong>ignores tokens shorter than 2 characters</strong>. That's why <em>What's</em> becomes <code>what</code> (the lone <em>s</em> is dropped), and a message like "I" or "u" would contribute nothing.</p></div>
+  <div class="lab" id="lab-bow">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Build a bag of words</span></div>
+    <div class="lab-body">
+      <p class="hint">One message per line. The table updates as you type, following CountVectorizer's default rules (lower-case, tokens of 2+ letters or digits).</p>
+      <textarea class="code" id="bw-in" rows="4" spellcheck="false">Win a FREE prize now
+Are you free now?
+Call me now, now, NOW</textarea>
+      <div class="table-wrap"><table class="bow" id="bw-table"></table></div>
+      <div class="explain" id="bw-exp"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-all">
+  <div class="sec-head"><span class="sec-num">8.5</span><h2>Vectorise all 5,572 messages</h2></div>
+  <div class="cell" data-label="the messages, still text"><pre class="py">x</pre>
+  <pre class="o" data-out="expr">0       Go until jurong point, crazy.. Available only ...
+1                           Ok lar... Joking wif u oni...
+2       Free entry in 2 a wkly comp to win FA Cup fina...
+3       U dun say so early hor... U c already then say...
+4       Nah I don't think he goes to usf, he lives aro...
+                              ...                        
+5567    This is the 2nd time we have tried 2 contact u...
+5568                 Will ü b going to esplanade fr home?
+5569    Pity, * was in mood for that. So...any other s...
+5570    The guy did some bitching but I acted like i'd...
+5571                           Rofl. Its true to its name
+Name: msg, Length: 5572, dtype: object</pre></div>
+  <div class="cell" data-label="replace them with word counts (the vocabulary is learned from scratch)"><pre class="py">x = v.fit_transform(x)</pre></div>
+  <div class="cell" data-label="how many different words?"><pre class="py">v.get_feature_names_out().shape</pre>
+  <pre class="o" data-out="expr">(8713,)</pre></div>
+  <div class="cell" data-label="a few of them"><pre class="py">v.get_feature_names_out()</pre>
+  <pre class="o" data-out="expr">array(['00', '000', '000pes', ..., 'èn', 'ú1', '〨ud'], dtype=object)</pre></div>
+  <div class="cell" data-label="x is now a sparse matrix: 5,572 rows × one column per word"><pre class="py">x</pre>
+  <pre class="o" data-out="expr">&lt;5572x8713 sparse matrix of type '&lt;class 'numpy.int64'&gt;'
+	with 74169 stored elements in Compressed Sparse Row format&gt;</pre></div>
+  <div class="note plain"><div class="lbl">Why "sparse"?</div><p>The table has 5,572 × 8,713 ≈ 48.5 million cells, but each message uses only a handful of words, so almost all of them are 0. A <strong>sparse matrix</strong> stores just the non-zero ones (the "stored elements" above, about 74,000) and saves the memory. <code>.toarray()</code> would turn it into a normal, mostly-zeros array.</p></div>
+  <div class="cell" data-label="extra — how empty is it?"><pre class="py">print(f"{x.nnz} non-zero of {x.shape[0] * x.shape[1]:,} cells = {x.nnz / (x.shape[0] * x.shape[1]):.3%}")</pre>
+  <pre class="o">74169 non-zero of 48,548,836 cells = 0.153%</pre></div>
+</section>
+
+<section class="section" id="s-split">
+  <div class="sec-head"><span class="sec-num">8.6</span><h2>Training and test sets</h2></div>
+  <p>A model tested on the same messages it learned from would look better than it is (it could simply memorise them). So keep some aside. <code>train_test_split</code> shuffles the rows and splits them; <code>test_size=0.2</code> keeps 20% for testing.</p>
+  <div class="cell" data-label="80% to learn from, 20% to test on"><pre class="py">from sklearn.model_selection import train_test_split
+x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.2, random_state=42)
+print(x_train.shape, x_test.shape)</pre>
+  <pre class="o">(4457, 8713) (1115, 8713)</pre></div>
+  <div class="note key"><div class="lbl">Four results, in this order</div><p>It returns training features, test features, training labels, test labels: <code>x_train, x_test, y_train, y_test</code>. Get the order wrong when unpacking and you'll train on the wrong thing. <code>random_state=42</code> makes the shuffle the same every time, so your results can be reproduced; leave it out and each run splits differently.</p></div>
+</section>
+
+<section class="section" id="s-train">
+  <div class="sec-head"><span class="sec-num">8.7</span><h2>Train, predict, score</h2></div>
+  <p>The model: <strong>Multinomial Naive Bayes</strong>, a classic for word counts. During training it learns, for each class, how likely each word is ("<em>free</em>" is far more common in spam, "<em>later</em>" in ham). To classify a message it combines the probabilities of all its words and picks the more likely class. It's called <em>naive</em> because it treats every word as independent of the others, which isn't true, but works surprisingly well.</p>
+  <div class="cell" data-label="create the model"><pre class="py">from sklearn.naive_bayes import MultinomialNB
+model = MultinomialNB()</pre></div>
+  <div class="cell" data-label="learn from the training set"><pre class="py">model.fit(x_train, y_train)</pre>
+  <pre class="o" data-out="expr">MultinomialNB()</pre></div>
+  <div class="cell" data-label="predict the test messages (1 = spam)"><pre class="py">y_predict = model.predict(x_test)
+y_predict</pre>
+  <pre class="o" data-out="expr">array([0, 0, 0, ..., 0, 0, 0])</pre></div>
+  <div class="cell" data-label="the true answers, for comparison"><pre class="py">y_test.head(10)</pre>
+  <pre class="o" data-out="expr">3245    0
+944     0
+1044    0
+2484    0
+812     0
+2973    0
+2991    0
+2942    0
+230     0
+1181    0
+Name: label, dtype: int32</pre></div>
+  <div class="cell" data-label="accuracy: the share of test messages it got right"><pre class="py">from sklearn.metrics import accuracy_score
+accuracy_score(y_test, y_predict)</pre>
+  <pre class="o" data-out="expr">0.9856502242152466</pre></div>
+</section>
+
+<section class="section" id="s-own">
+  <div class="sec-head"><span class="sec-num">8.8</span><h2>Your own messages</h2></div>
+  <p>A new message has to go through the <strong>same</strong> conversion as the training data: the same vocabulary, the same columns. So use <code>transform</code>, not <code>fit_transform</code>, and pass a <em>list</em> of messages:</p>
+  <div class="cell" data-label="a new message, converted with the vocabulary learned in 8.5"><pre class="py">m = "Click on ..... www.example.com for free gift"
+m_test = v.transform([m])
+m_test</pre>
+  <pre class="o" data-out="expr">&lt;1x8713 sparse matrix of type '&lt;class 'numpy.int64'&gt;'
+	with 7 stored elements in Compressed Sparse Row format&gt;</pre></div>
+  <div class="cell" data-label="1 = spam"><pre class="py">model.predict(m_test)</pre>
+  <pre class="o" data-out="expr">array([1])</pre></div>
+  <div class="note trap"><div class="lbl">transform, not fit_transform</div><p><code>v.fit_transform([m])</code> would build a brand-new vocabulary from this one message, which has only a few columns, and the model (which expects 8,713) would reject it. <strong>Fit</strong> on training data once; <strong>transform</strong> everything after that.</p></div>
+  <div class="cell" data-label="extra — how sure is it? predict_proba gives [P(ham), P(spam)]"><pre class="py">for text in ["Click on ..... www.example.com for free gift",
+             "Are we still meeting for lunch tomorrow?",
+             "URGENT! You have won a 1 week FREE membership"]:
+    p = model.predict_proba(v.transform([text]))[0]
+    print(f"spam {p[1]:6.1%}   {text}")</pre>
+  <pre class="o">spam 100.0%   Click on ..... www.example.com for free gift
+spam   0.0%   Are we still meeting for lunch tomorrow?
+spam  99.8%   URGENT! You have won a 1 week FREE membership</pre></div>
+  <div class="lab" id="lab-spam">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Spam or ham? Test the model yourself</span></div>
+    <div class="lab-body">
+      <p class="hint">Write any message. The first check trains the same model as above (CountVectorizer + MultinomialNB on 80% of the data), which takes a few seconds; after that it's instant. Words are coloured by which class they point to; <s>struck-out</s> words aren't in the vocabulary and are ignored.</p>
+      <textarea class="code" id="sp-in" rows="2" spellcheck="false">Congratulations! You have been selected to receive a free cash prize. Reply YES to claim</textarea>
+      <div class="row" id="sp-pre"></div>
+      <div class="row"><button class="btn primary" id="sp-go">▶ check</button><span class="muted" id="sp-status" style="font-size:.85rem"></span></div>
+      <div class="meter"><div id="sp-bar" style="width:0%"></div></div>
+      <div class="words" id="sp-words"></div>
+      <div class="explain" id="sp-exp">Press <b>check</b>.</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-eval">
+  <div class="sec-head"><span class="sec-num">8.9</span><h2>How good is 98% really?</h2></div>
+  <p>A number on its own means little. Compare it with a model that doesn't learn anything:</p>
+  <div class="cell" data-label="extra — the lazy baseline: always say 'ham'"><pre class="py">baseline = (y_test == 0).mean()
+print(f"always 'ham': {baseline:.1%}    our model: {accuracy_score(y_test, y_predict):.1%}")</pre>
+  <pre class="o">always 'ham': 86.6%    our model: 98.6%</pre></div>
+  <p>About 87% of messages are ham, so a "model" that never says spam is already 87% accurate, and completely useless. Accuracy hides <em>which</em> mistakes are made. A <strong>confusion matrix</strong> shows them:</p>
+  <div class="cell" data-label="extra — rows: true class, columns: predicted class"><pre class="py">from sklearn.metrics import confusion_matrix, classification_report
+print(confusion_matrix(y_test, y_predict))</pre>
+  <pre class="o">[[957   9]
+ [  7 142]]</pre></div>
+  <div class="table-wrap"><table class="t">
+    <tr><th></th><th>predicted ham</th><th>predicted spam</th></tr>
+    <tr><td><strong>really ham</strong></td><td>correct</td><td><strong>false alarm</strong>: a real message lost in the spam folder</td></tr>
+    <tr><td><strong>really spam</strong></td><td><strong>missed spam</strong>: it reaches the inbox</td><td>correct</td></tr>
+  </table></div>
+  <div class="cell" data-label="extra — precision and recall per class"><pre class="py">print(classification_report(y_test, y_predict, target_names=["ham", "spam"]))</pre>
+  <pre class="o">              precision    recall  f1-score   support
+
+         ham       0.99      0.99      0.99       966
+        spam       0.94      0.95      0.95       149
+
+    accuracy                           0.99      1115
+   macro avg       0.97      0.97      0.97      1115
+weighted avg       0.99      0.99      0.99      1115</pre></div>
+  <div class="note plain"><div class="lbl">Precision and recall, in plain English</div><p>For spam: <strong>precision</strong> = of the messages it called spam, how many really were (high precision = few false alarms). <strong>Recall</strong> = of the real spam, how much it caught (high recall = little missed spam). For a spam filter, false alarms usually hurt more, so precision matters a lot.</p></div>
+  <div class="cell" data-label="extra — what did it learn? the words that most point to spam"><pre class="py">import numpy as np
+words = v.get_feature_names_out()
+score = model.feature_log_prob_[1] - model.feature_log_prob_[0]   # spam vs ham, per word
+print("spammy:", list(words[np.argsort(score)[-12:][::-1]]))
+print("hammy: ", list(words[np.argsort(score)[:12]]))</pre>
+  <pre class="o">spammy: ['claim', 'prize', '150p', 'tone', '18', 'guaranteed', '500', 'cs', '100', '1000', 'awarded', 'ringtone']
+hammy:  ['gt', 'lt', 'he', 'she', 'lor', 'da', 'later', 'oh', 'doing', 'said', 'amp', 'already']</pre></div>
+  <div class="note trap"><div class="lbl">A subtle leak</div><p>In 8.5 the vocabulary was learned from <em>all</em> messages, test set included, before splitting. The test messages helped build the features, so the test is not quite "never seen". The clean order: <strong>split first</strong>, <code>fit_transform</code> on the training texts, <code>transform</code> the test texts. A <code>Pipeline</code> does this for you, and makes the vectorizer and model one object you can call <code>fit</code> and <code>predict</code> on:</p></div>
+  <div class="cell" data-label="extra — the leak-free version with a Pipeline"><pre class="py">from sklearn.pipeline import make_pipeline
+
+texts_train, texts_test, lab_train, lab_test = train_test_split(
+    data.msg, data.label, test_size=0.2, random_state=42)
+
+spam_filter = make_pipeline(CountVectorizer(), MultinomialNB())
+spam_filter.fit(texts_train, lab_train)          # vectorizer learns from training texts only
+print(accuracy_score(lab_test, spam_filter.predict(texts_test)))
+print(spam_filter.predict(["Free entry! Text WIN to claim your prize"]))   # raw text in, answer out</pre>
+  <pre class="o">0.9919282511210762
+[1]</pre></div>
+  <p>Here the score barely moves: word counts leak very little. The habit matters because with other preprocessing (scaling by averages, filling gaps with means, choosing features) letting test data in can make a model look clearly better than it is.</p>
+  <div class="lab" id="lab-order">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Put the steps in order</span></div>
+    <div class="lab-body">
+      <p class="hint">Click the steps of the project in the order you'd do them.</p>
+      <div class="order" id="od-list"></div>
+      <div class="row"><button class="btn" id="od-reset">↺ start again</button></div>
+      <div class="explain" id="od-exp"></div>
+    </div>
+  </div>
+  <div class="note ok"><div class="lbl">Where to find data for your own project</div><p>Public datasets are easy to find: the <strong>UCI Machine Learning Repository</strong>, <strong>Kaggle</strong>, <strong>Google Dataset Search</strong>, and the small datasets built into scikit-learn (<code>from sklearn.datasets import load_iris</code>, <code>load_wine</code>, <code>load_breast_cancer</code>…), which are ideal for practising.</p></div>
+</section>
+
+<section class="section" id="s-quiz">
+  <div class="sec-head"><span class="sec-num">✓</span><h2>Check yourself</h2></div>
+  <div class="quiz" data-id="l8">
+    <div class="quiz-top"><h3>Chapter 8 quiz</h3><span class="quiz-score"></span></div>
+    <div class="q" data-a="1"><div class="q-text">In the spam project, what are <code>x</code> and <code>y</code>?</div>
+      <div class="q-opts"><button class="q-opt">x = labels, y = messages</button><button class="q-opt">x = the messages (features), y = spam/ham (target)</button><button class="q-opt">x = training set, y = test set</button><button class="q-opt">x and y are both word counts</button></div>
+      <div class="q-fb">Features go in, the target is what the model should predict.</div></div>
+    <div class="q" data-a="0"><div class="q-text">What does <code>LabelEncoder().fit_transform(["ham", "spam", "ham"])</code> return?</div>
+      <div class="q-opts"><button class="q-opt"><code>[0, 1, 0]</code></button><button class="q-opt"><code>[1, 0, 1]</code></button><button class="q-opt"><code>["ham", "spam"]</code></button><button class="q-opt">A sparse matrix</button></div>
+      <div class="q-fb">Labels are numbered in sorted order: ham → 0, spam → 1.</div></div>
+    <div class="q" data-a="2"><div class="q-text">CountVectorizer with default settings: which tokens does <em>"I can't go"</em> produce?</div>
+      <div class="q-opts"><button class="q-opt"><code>i</code>, <code>can't</code>, <code>go</code></button><button class="q-opt"><code>I</code>, <code>can</code>, <code>t</code>, <code>go</code></button><button class="q-opt"><code>can</code>, <code>go</code></button><button class="q-opt"><code>cant</code>, <code>go</code></button></div>
+      <div class="q-fb">Lower-cased, split at the apostrophe, and the 1-character tokens <em>i</em> and <em>t</em> are dropped.</div></div>
+    <div class="q" data-a="3"><div class="q-text">Why is the word-count matrix stored as a sparse matrix?</div>
+      <div class="q-opts"><button class="q-opt">It's faster to print</button><button class="q-opt">scikit-learn can't use normal arrays</button><button class="q-opt">It keeps the words in order</button><button class="q-opt">Almost all cells are 0, so storing only the non-zeros saves memory</button></div>
+      <div class="q-fb">Each message uses a few of the ~8,700 words; 99.8% of the cells are zero.</div></div>
+    <div class="q" data-a="1"><div class="q-text">Why hold back a test set?</div>
+      <div class="q-opts"><button class="q-opt">Training is faster on less data</button><button class="q-opt">To check the model on examples it hasn't learned from</button><button class="q-opt">scikit-learn requires it</button><button class="q-opt">To remove spam from the data</button></div>
+      <div class="q-fb">Scoring on the training data rewards memorising. The test set estimates performance on new messages.</div></div>
+    <div class="q" data-a="0"><div class="q-text">In what order does <code>train_test_split(x, y)</code> return its results?</div>
+      <div class="q-opts"><button class="q-opt"><code>x_train, x_test, y_train, y_test</code></button><button class="q-opt"><code>x_train, y_train, x_test, y_test</code></button><button class="q-opt"><code>x_test, x_train, y_test, y_train</code></button><button class="q-opt"><code>train, test</code></button></div>
+      <div class="q-fb">Each input array is split into train and test, in the order the inputs were given.</div></div>
+    <div class="q" data-a="2"><div class="q-text">To classify a new message with the trained model, you write…</div>
+      <div class="q-opts"><button class="q-opt"><code>model.predict(m)</code></button><button class="q-opt"><code>model.predict(v.fit_transform([m]))</code></button><button class="q-opt"><code>model.predict(v.transform([m]))</code></button><button class="q-opt"><code>model.fit(m)</code></button></div>
+      <div class="q-fb">Convert it with the vocabulary already learned (<code>transform</code>), as a list, then predict.</div></div>
+    <div class="q" data-a="3"><div class="q-text">87% of messages are ham. A model scores 87% accuracy. What can you conclude?</div>
+      <div class="q-opts"><button class="q-opt">It's very good</button><button class="q-opt">It catches 87% of spam</button><button class="q-opt">It never makes false alarms</button><button class="q-opt">Possibly nothing: always answering "ham" scores the same</button></div>
+      <div class="q-fb">Always compare with a simple baseline, and look at the confusion matrix, precision and recall.</div></div>
+    <div class="q" data-a="1"><div class="q-text">Which two methods does every scikit-learn model have?</div>
+      <div class="q-opts"><button class="q-opt"><code>train</code> and <code>test</code></button><button class="q-opt"><code>fit</code> and <code>predict</code></button><button class="q-opt"><code>learn</code> and <code>guess</code></button><button class="q-opt"><code>load</code> and <code>save</code></button></div>
+      <div class="q-fb">Swap <code>MultinomialNB()</code> for another classifier and the rest of the code stays the same.</div></div>
+    <div class="row"><button class="btn quiz-reset">↺ try again</button></div>
+  </div>
+</section>
+
+<section class="section" id="s-sum">
+  <div class="sec-head"><span class="sec-num">★</span><h2>Summary</h2></div>
+  <div class="summary"><ul>
+    <li>Supervised classification: learn from labelled examples (features <code>x</code>, target <code>y</code>), then predict labels for new ones.</li>
+    <li>Load: <code>pd.read_table("sms.tsv", names=[...])</code> for tab-separated files. Check <code>info()</code> and <code>value_counts()</code>.</li>
+    <li>Labels → numbers: <code>LabelEncoder().fit_transform(labels)</code>. Text → numbers: <code>CountVectorizer().fit_transform(texts)</code>, a sparse bag-of-words matrix (lower-case, 2+ character tokens).</li>
+    <li><code>train_test_split(x, y, test_size=0.2, random_state=…)</code> → <code>x_train, x_test, y_train, y_test</code>.</li>
+    <li><code>model = MultinomialNB()</code>, <code>model.fit(x_train, y_train)</code>, <code>model.predict(x_test)</code>, <code>accuracy_score(y_test, y_predict)</code>.</li>
+    <li>New text: <code>model.predict(v.transform([m]))</code>, never <code>fit_transform</code>.</li>
+    <li>Judge accuracy against a baseline; use a confusion matrix, precision and recall; split before fitting the vectorizer (a <code>Pipeline</code> helps).</li>
+  </ul></div>
+</section>
+
+<div id="lec-nav"></div>
+</main>
+<aside class="toc"></aside>
+</div>
+
+<script>
+document.addEventListener('ds:ready', () => {
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = window.DS_ESC, K = window.DS_KERNEL;
+
+  /* ---------- bag of words ---------- */
+  (function () {
+    const tok = s => (s.toLowerCase().match(/[\p{L}\p{N}_]{2,}/gu) || []);
+    function draw() {
+      const msgs = $('#bw-in').value.split('\n').filter(l => l.trim() !== '');
+      const toks = msgs.map(tok);
+      const vocab = Array.from(new Set(toks.flat())).sort();
+      if (!msgs.length) { $('#bw-table').innerHTML = ''; $('#bw-exp').textContent = 'Type at least one message.'; return; }
+      $('#bw-table').innerHTML = '<tr><th class="msg">message</th>' + vocab.map(w => `<th>${esc(w)}</th>`).join('') + '</tr>' + msgs.map((m, i) => `<tr><th class="msg" title="${esc(m)}">${esc(m)}</th>${vocab.map(w => { const n = toks[i].filter(t => t === w).length; return `<td class="${n ? 'nz' : 'z'}">${n}</td>`; }).join('')}</tr>`).join('');
+      const nz = toks.reduce((a, t) => a + new Set(t).size, 0), cells = msgs.length * vocab.length;
+      const dropped = Array.from(new Set(msgs.flatMap(m => (m.toLowerCase().match(/[\p{L}\p{N}_]+/gu) || []).filter(t => t.length < 2))));
+      $('#bw-exp').innerHTML = `<b>${msgs.length} messages × ${vocab.length} words</b> = ${cells} cells, ${nz} of them non-zero (${cells ? Math.round(nz / cells * 100) : 0}%). With thousands of messages and words that share drops below 1%, hence the sparse matrix.` + (dropped.length ? ` Ignored as too short: ${dropped.map(d => `<code>${esc(d)}</code>`).join(' ')}.` : '');
+    }
+    $('#bw-in').addEventListener('input', draw);
+    draw();
+  })();
+
+  /* ---------- spam checker ---------- */
+  (function () {
+    const PRE = ['Are we still meeting for lunch tomorrow?', 'WINNER!! Claim your free ringtone now, text WIN to 80086', 'Sorry I will call you later', 'Your account has been selected for a cash award, call now'];
+    $('#sp-pre').innerHTML = '<span class="seg" style="flex-wrap:wrap">' + PRE.map((p, i) => `<button class="btn" data-i="${i}">example ${i + 1}</button>`).join('') + '</span>';
+    $$('#sp-pre .btn').forEach(b => b.addEventListener('click', () => { $('#sp-in').value = PRE[+b.dataset.i]; check(); }));
+    const SETUP = `import pandas as _pd, numpy as _np, json as _j
+if "_spam_lab" not in globals():
+    from sklearn.feature_extraction.text import CountVectorizer as _CV
+    from sklearn.naive_bayes import MultinomialNB as _NB
+    from sklearn.model_selection import train_test_split as _tts
+    _d = _pd.read_table("sms.tsv", names=["label", "msg"])
+    _tr, _te, _ytr, _yte = _tts(_d.msg, (_d.label == "spam").astype(int), test_size=0.2, random_state=42)
+    _v = _CV(); _m = _NB().fit(_v.fit_transform(_tr), _ytr)
+    _spam_lab = (_v, _m, {w: i for i, w in enumerate(_v.get_feature_names_out())}, _m.feature_log_prob_[1] - _m.feature_log_prob_[0])
+`;
+    async function check() {
+      const txt = $('#sp-in').value.trim(); if (!txt) return;
+      $('#sp-status').textContent = 'checking in Python…'; $('#sp-go').disabled = true;
+      const code = SETUP + `_v, _m, _voc, _sc = _spam_lab
+_t = ${JSON.stringify(txt)}
+_p = float(_m.predict_proba(_v.transform([_t]))[0][1])
+_toks = _v.build_analyzer()(_t)
+print("@@" + _j.dumps({"p": _p, "w": [[w, (float(_sc[_voc[w]]) if w in _voc else None)] for w in _toks]}))`;
+      try {
+        const r = await K.run(code);
+        const line = (r.out || '').split('\n').find(l => l.startsWith('@@'));
+        if (!line) { $('#sp-exp').innerHTML = `<b>Something went wrong:</b> <code>${esc(r.err || 'no result')}</code>`; return; }
+        const d = JSON.parse(line.slice(2));
+        $('#sp-bar').style.width = (d.p * 100).toFixed(1) + '%';
+        $('#sp-words').innerHTML = d.w.map(([w, s]) => `<span class="${s === null ? 'un' : s > 0.5 ? 'sp' : s < -0.5 ? 'hm' : ''}" title="${s === null ? 'not in the vocabulary' : 'spam-vs-ham score ' + s.toFixed(2)}">${esc(w)}</span>`).join('');
+        const known = d.w.filter(x => x[1] !== null).length;
+        $('#sp-exp').innerHTML = `<b>${d.p >= 0.5 ? 'SPAM' : 'ham'}</b>: P(spam) = ${(d.p * 100).toFixed(1)}%. ` + (known === 0 ? 'None of these words are in the vocabulary, so the model falls back on how common spam is overall (about 13%).' : `${known} of ${d.w.length} words are in the vocabulary. Red words are much more common in spam, green in ham, plain ones are about even. Hover a word for its score.`);
+      } catch (e) { $('#sp-exp').textContent = 'Could not start Python: ' + e.message; }
+      finally { $('#sp-status').textContent = ''; $('#sp-go').disabled = false; }
+    }
+    $('#sp-go').addEventListener('click', check);
+  })();
+
+  /* ---------- order the steps ---------- */
+  (function () {
+    const STEPS = ['Load the data (pd.read_table)', 'Turn the labels into numbers (LabelEncoder)', 'Split into training and test sets (train_test_split)', 'Learn the vocabulary from the training texts (fit_transform)', 'Convert the test texts with the same vocabulary (transform)', 'Train the model (model.fit)', 'Predict the test set (model.predict)', 'Measure accuracy (accuracy_score)'];
+    const WHY = 'This is the leak-free order from the end of 8.9: split <em>before</em> the vectorizer learns anything, so the test texts stay unseen. (The labels can be encoded before or after the split; encoding is the same either way.)';
+    let picked = [];
+    const shuffled = () => STEPS.map((s, i) => [Math.sin(i * 7.3 + 1) , i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    let order = shuffled();
+    function draw() {
+      $('#od-list').innerHTML = order.map(i => { const k = picked.indexOf(i); return `<button class="btn${k >= 0 ? ' on' : ''}" data-i="${i}"><span class="n">${k >= 0 ? k + 1 : ''}</span>${esc(STEPS[i])}</button>`; }).join('');
+      $$('#od-list .btn').forEach(b => b.addEventListener('click', () => {
+        const i = +b.dataset.i; if (picked.includes(i)) return;
+        const next = STEPS.findIndex((_, k) => !picked.includes(k));          // the earliest step not done yet
+        const ok = i === next || ((next === 1 || next === 2) && (i === 1 || i === 2));   // encoding and splitting may swap
+        if (!ok) { $('#od-exp').innerHTML = `<b style="color:var(--coral)">Not yet.</b> "${esc(STEPS[i])}" needs something that hasn't happened. What has to come first?`; return; }
+        picked.push(i); draw();
+        $('#od-exp').innerHTML = picked.length === STEPS.length ? '<b style="color:var(--green)">All in order.</b> ' + WHY : `<b style="color:var(--green)">Yes.</b> Step ${picked.length} of ${STEPS.length}.`;
+      }));
+    }
+    $('#od-reset').addEventListener('click', () => { picked = []; $('#od-exp').textContent = ''; draw(); });
+    draw();
+  })();
+});
+</script>
+</body>
+</html>

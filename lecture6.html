@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch 6 · NumPy Arrays — Advanced Programming for Data Science</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=5">
+<script src="assets/site.js?v=4"></script>
+<style>
+.agrid{display:inline-grid;gap:3px;margin:.4rem 0;padding:6px;background:var(--code-bg);border:1px solid var(--line);border-radius:8px}
+.agrid span{font-family:var(--f-mono);font-size:.8rem;min-width:2.1rem;height:2.1rem;display:flex;align-items:center;justify-content:center;border-radius:5px;background:var(--panel);border:1px solid var(--line2);color:var(--muted);transition:background .15s}
+.agrid span.on{background:var(--py-yellow);border-color:#d6a500;color:#14212b;font-weight:700}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin:.5rem 0}
+.tiles .blk{display:inline-grid;gap:3px;padding:5px;border:1px dashed var(--line2);border-radius:7px}
+.tiles .blk span{font-family:var(--f-mono);font-size:.72rem;width:1.75rem;height:1.75rem;display:flex;align-items:center;justify-content:center;border-radius:4px;color:#14212b}
+.predict{border-bottom:1px dashed var(--line);padding:.55rem 0}
+.predict pre{font-family:var(--f-mono);font-size:.8rem;margin:0 0 .35rem;background:var(--code-bg);border-radius:6px;padding:.35rem .6rem;white-space:pre-wrap}
+.predict .opts{display:flex;flex-wrap:wrap;gap:.35rem}
+.predict .opts .btn{font-size:.74rem}
+.predict .btn.right{background:var(--green);border-color:var(--green);color:#fff}
+.predict .btn.wrong{background:var(--coral);border-color:var(--coral);color:#fff}
+.predict .fb{display:none;font-size:.9rem;margin-top:.35rem}
+.predict.done .fb{display:block}
+</style>
+</head>
+<body data-page="l6">
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow">chapter 6 <b>·</b> numpy arrays</div>
+      <h1>One array, <span class="u">a million</span> numbers, no loop.</h1>
+      <p class="lead">NumPy is the foundation of numerical Python: pandas, scikit-learn and Matplotlib are all built on its <strong>arrays</strong>. This chapter covers making arrays (by hand or ready-made), describing them (<code>shape</code>, <code>ndim</code>, <code>size</code>), picking parts out (indexing, slicing, boolean masks), doing maths on whole arrays at once, sorting and summarising, and changing shape with <code>reshape</code> and <code>flatten</code>.</p>
+      <div class="tags"><span>ndarray</span><span>shape · ndim · size</span><span>arange · zeros · ones · eye</span><span>random</span><span>indexing &amp; slicing</span><span>boolean masks</span><span>element-wise maths</span><span>dot product</span><span>reshape · flatten</span></div>
+      <div class="meta"><span><b>Builds on:</b> lists and slicing, and timing code (chapter 5)</span><span><b>Hands-on:</b> 55 live cells · 3 labs · quiz</span></div>
+    </div>
+    <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> import numpy as np<br><span class="p">&gt;&gt;&gt;</span> a = np.array([1, 2, 3])<br><span class="p">&gt;&gt;&gt;</span> b = np.array([4, 5, 6])<br><span class="p">&gt;&gt;&gt;</span> a * b<br><span class="o">array([ 4, 10, 18])</span><br><span class="p">&gt;&gt;&gt;</span> a.dot(b)<br><span class="o">32</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
+  </div>
+</header>
+
+<div class="page">
+<main class="content">
+
+<section class="section" id="s-what">
+  <div class="sec-head"><span class="sec-num">6.1</span><h2>Why NumPy</h2></div>
+  <p>A Python list can hold anything: numbers, strings, other lists, all mixed. That flexibility costs speed: every item is a separate Python object, and a loop over a list runs Python code for each one. A NumPy <strong>array</strong> (type <code>numpy.ndarray</code>, "n-dimensional array") is different:</p>
+  <ul>
+    <li>every element has the <strong>same type</strong> (all integers, or all floats…), stored side by side in one block of memory;</li>
+    <li>operations work on the <strong>whole array at once</strong> (<code>a * 2</code>, <code>a + b</code>, <code>a.sum()</code>), and the loop runs in fast compiled C, not in Python;</li>
+    <li>it can have any number of <strong>dimensions</strong>: a vector, a table, a stack of tables…</li>
+  </ul>
+  <p>By convention it's imported as <code>np</code>:</p>
+  <div class="cell" data-label="the standard import"><pre class="py">import numpy as np</pre></div>
+  <div class="cell" data-label="a list stays a list…"><pre class="py">c = [1, 2, 3]
+type(c)</pre>
+  <pre class="o" data-out="expr">list</pre></div>
+  <div class="cell" data-label="…np.array turns it into an ndarray"><pre class="py">c = np.array([5, 2, 3, 1])
+type(c)</pre>
+  <pre class="o" data-out="expr">numpy.ndarray</pre></div>
+</section>
+
+<section class="section" id="s-create">
+  <div class="sec-head"><span class="sec-num">6.2</span><h2>Making arrays from lists</h2></div>
+  <p><code>np.array(...)</code> turns a list into an array. A list of lists becomes a 2-D array (rows and columns); a list of lists of lists becomes 3-D.</p>
+  <div class="cell" data-label="1-D: a row of numbers"><pre class="py">a1D = np.array([1, 2, 3, 4, 5])
+type(a1D)</pre>
+  <pre class="o" data-out="expr">numpy.ndarray</pre></div>
+  <div class="cell" data-label="show it"><pre class="py">a1D</pre>
+  <pre class="o" data-out="expr">array([1, 2, 3, 4, 5])</pre></div>
+  <div class="cell" data-label="2-D: two rows of three"><pre class="py">a2D = np.array([[1, 2, 3], [4, 5, 6]])
+a2D</pre>
+  <pre class="o" data-out="expr">array([[1, 2, 3],
+       [4, 5, 6]])</pre></div>
+  <div class="cell" data-label="3-D: two blocks, each 2 rows × 3 columns"><pre class="py">a3D = np.array([[[1, 2, 1], [3, 4, 3]], [[5, 4, 4], [7, 6, 6]]])
+a3D</pre>
+  <pre class="o" data-out="expr">array([[[1, 2, 1],
+        [3, 4, 3]],
+
+       [[5, 4, 4],
+        [7, 6, 6]]])</pre></div>
+  <div class="note plain"><div class="lbl">Count the brackets</div><p>The number of <code>[</code> at the start tells you the number of dimensions: <code>[1, …</code> is 1-D, <code>[[1, …</code> is 2-D, <code>[[[1, …</code> is 3-D. NumPy prints a blank line between the blocks of a 3-D array.</p></div>
+  <div class="cell" data-label="extra — one type for every element: mixing ints and a float makes them all floats"><pre class="py">mixed = np.array([1, 2, 3.5])
+print(mixed, mixed.dtype)
+print(np.array([1, 2, 3]).dtype)</pre>
+  <pre class="o">[1.  2.  3.5] float64
+int32</pre></div>
+  <div class="note plain"><div class="lbl">int32 here, int64 on your computer</div><p>On most computers (Linux, macOS, and Windows with NumPy 2) whole numbers default to <code>int64</code>. The Python on this page runs as a 32-bit program inside the browser, so it shows <code>int32</code>. Same code, same idea; the only difference is how big a number fits.</p></div>
+</section>
+
+<section class="section" id="s-shape">
+  <div class="sec-head"><span class="sec-num">6.3</span><h2>Describing an array: <code>shape</code>, <code>ndim</code>, <code>size</code></h2></div>
+  <div class="table-wrap"><table class="t">
+    <tr><th>attribute</th><th>means</th><th><code>a1D</code></th><th><code>a2D</code></th><th><code>a3D</code></th></tr>
+    <tr><td class="mono">.shape</td><td>the length along each dimension, as a tuple</td><td><code>(5,)</code></td><td><code>(2, 3)</code></td><td><code>(2, 2, 3)</code></td></tr>
+    <tr><td class="mono">.ndim</td><td>the number of dimensions = <code>len(shape)</code></td><td>1</td><td>2</td><td>3</td></tr>
+    <tr><td class="mono">.size</td><td>the total number of elements = the product of the shape</td><td>5</td><td>6</td><td>12</td></tr>
+  </table></div>
+  <div class="cell" data-label="shape: (5,) is a tuple with one number"><pre class="py">a1D.shape</pre>
+  <pre class="o" data-out="expr">(5,)</pre></div>
+  <div class="cell" data-label="ndim of all three"><pre class="py">print(a1D.ndim, a2D.ndim, a3D.ndim)</pre>
+  <pre class="o">1 2 3</pre></div>
+  <div class="cell" data-label="2-D shape: (rows, columns)"><pre class="py">a2D.shape</pre>
+  <pre class="o" data-out="expr">(2, 3)</pre></div>
+  <div class="cell" data-label="3-D shape: (blocks, rows, columns)"><pre class="py">a3D.shape</pre>
+  <pre class="o" data-out="expr">(2, 2, 3)</pre></div>
+  <div class="cell" data-label="size: how many numbers in total"><pre class="py">print(a1D.size, a2D.size, a3D.size)</pre>
+  <pre class="o">5 6 12</pre></div>
+  <div class="note key"><div class="lbl">Attributes, not methods</div><p><code>shape</code>, <code>ndim</code> and <code>size</code> are written without brackets: they're stored facts about the array, not functions to call. <code>a2D.shape()</code> raises <code>TypeError: 'tuple' object is not callable</code>.</p></div>
+  <div class="cell" data-label="extra — len() only counts the first dimension"><pre class="py">print(len(a2D), a2D.size)
+print(len(a3D), a3D.size)</pre>
+  <pre class="o">2 6
+2 12</pre></div>
+</section>
+
+<section class="section" id="s-ready">
+  <div class="sec-head"><span class="sec-num">6.4</span><h2>Ready-made arrays</h2></div>
+  <p>You rarely type arrays out. NumPy has functions that build common ones:</p>
+  <div class="cell" data-label="np.arange: like range(), but gives an array"><pre class="py">np.arange(10)</pre>
+  <pre class="o" data-out="expr">array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])</pre></div>
+  <div class="cell" data-label="choose the element type with dtype"><pre class="py">np.arange(10, dtype=float)</pre>
+  <pre class="o" data-out="expr">array([0., 1., 2., 3., 4., 5., 6., 7., 8., 9.])</pre></div>
+  <div class="cell" data-label="a start and a stop (the stop isn't included)"><pre class="py">np.arange(2, 20)</pre>
+  <pre class="o" data-out="expr">array([ 2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+       19])</pre></div>
+  <div class="cell" data-label="np.eye: the identity matrix (1s on the diagonal)"><pre class="py">np.eye(4)</pre>
+  <pre class="o" data-out="expr">array([[1., 0., 0., 0.],
+       [0., 1., 0., 0.],
+       [0., 0., 1., 0.],
+       [0., 0., 0., 1.]])</pre></div>
+  <div class="cell" data-label="np.diag: your numbers on the diagonal, 0 elsewhere"><pre class="py">np.diag([4, 3, 5])</pre>
+  <pre class="o" data-out="expr">array([[4, 0, 0],
+       [0, 3, 0],
+       [0, 0, 5]])</pre></div>
+  <div class="cell" data-label="np.zeros: give the shape as a tuple"><pre class="py">np.zeros((4, 6))</pre>
+  <pre class="o" data-out="expr">array([[0., 0., 0., 0., 0., 0.],
+       [0., 0., 0., 0., 0., 0.],
+       [0., 0., 0., 0., 0., 0.],
+       [0., 0., 0., 0., 0., 0.]])</pre></div>
+  <div class="cell" data-label="np.ones"><pre class="py">np.ones((3, 5))</pre>
+  <pre class="o" data-out="expr">array([[1., 1., 1., 1., 1.],
+       [1., 1., 1., 1., 1.],
+       [1., 1., 1., 1., 1.]])</pre></div>
+  <div class="cell" data-label="random numbers between 0 and 1, in a 4 × 3 array"><pre class="py">x = np.random.random((4, 3))
+x</pre>
+  <pre class="o" data-out="expr">array([[0.24392321, 0.92437611, 0.99050196],
+       [0.07494772, 0.56748696, 0.77961468],
+       [0.58377467, 0.49764147, 0.28356069],
+       [0.73679878, 0.99363132, 0.83887669]])</pre></div>
+  <div class="note trap"><div class="lbl">Double brackets</div><p><code>np.zeros((4, 6))</code> takes <strong>one</strong> argument, the shape tuple <code>(4, 6)</code>. <code>np.zeros(4, 6)</code> passes <code>6</code> as the second argument (the dtype) and fails. The same goes for <code>ones</code> and <code>random.random</code>.</p></div>
+  <div class="note plain"><div class="lbl">Random means different</div><p>Run the random cell again and you get new numbers, and so do the cells below that use <code>x</code>. That's expected. When you need the same "random" numbers every time (to share results, or to debug), fix the <strong>seed</strong>, as in the next cell.</p></div>
+  <div class="cell" data-label="extra — a seeded generator gives the same numbers on every run"><pre class="py">rng = np.random.default_rng(42)
+print(rng.random(3))
+rng = np.random.default_rng(42)
+print(rng.random(3))   # same three numbers again</pre>
+  <pre class="o">[0.77395605 0.43887844 0.85859792]
+[0.77395605 0.43887844 0.85859792]</pre></div>
+  <div class="cell" data-label="extra — linspace (n evenly spaced points), full, and random integers"><pre class="py">print(np.linspace(0, 1, 5))
+print(np.full((2, 3), 7))
+print(np.random.randint(1, 7, size=10))   # ten dice rolls</pre>
+  <pre class="o">[0.   0.25 0.5  0.75 1.  ]
+[[7 7 7]
+ [7 7 7]]
+[5 5 1 6 4 3 2 2 6 1]</pre></div>
+</section>
+
+<section class="section" id="s-index">
+  <div class="sec-head"><span class="sec-num">6.5</span><h2>Indexing, slicing and boolean masks</h2></div>
+  <p>Indexing starts at 0, as with lists. In a 2-D array, <code>x[0]</code> is the first <strong>row</strong>.</p>
+  <div class="cell" data-label="the first row"><pre class="py">x[0]</pre>
+  <pre class="o" data-out="expr">array([0.24392321, 0.92437611, 0.99050196])</pre></div>
+  <div class="cell" data-label="row 0, column 1 — the list way: two steps"><pre class="py">x[0][1]</pre>
+  <pre class="o" data-out="expr">0.9243761086129614</pre></div>
+  <div class="cell" data-label="the NumPy way: one step, x[row, column]"><pre class="py">x[0, 1]</pre>
+  <pre class="o" data-out="expr">0.9243761086129614</pre></div>
+  <p>Slices work in each dimension, separated by a comma: <code>x[rows, columns]</code>. A bare <code>:</code> means "all of this dimension".</p>
+  <div class="cell" data-label="rows 1 and 2 (3 isn't included), all columns"><pre class="py">x[1:3, :]</pre>
+  <pre class="o" data-out="expr">array([[0.07494772, 0.56748696, 0.77961468],
+       [0.58377467, 0.49764147, 0.28356069]])</pre></div>
+  <div class="cell" data-label="extra — a whole column: every row, column 1"><pre class="py">x[:, 1]</pre>
+  <pre class="o" data-out="expr">array([0.92437611, 0.56748696, 0.49764147, 0.99363132])</pre></div>
+  <p>A <strong>boolean mask</strong> picks elements by a condition. <code>x &gt; 0.3</code> gives an array of <code>True</code>/<code>False</code> of the same shape; putting it inside <code>[ ]</code> keeps only the elements where it's <code>True</code>.</p>
+  <div class="cell" data-label="the mask itself"><pre class="py">x &gt; 0.3</pre>
+  <pre class="o" data-out="expr">array([[False,  True,  True],
+       [False,  True,  True],
+       [ True,  True, False],
+       [ True,  True,  True]])</pre></div>
+  <div class="cell" data-label="use it to filter: only the values above 0.3 (as a flat 1-D array)"><pre class="py">x[x &gt; 0.3]</pre>
+  <pre class="o" data-out="expr">array([0.92437611, 0.99050196, 0.56748696, 0.77961468, 0.58377467,
+       0.49764147, 0.73679878, 0.99363132, 0.83887669])</pre></div>
+  <div class="cell" data-label="extra — combine conditions with &amp; and |, each in brackets"><pre class="py">x[(x &gt; 0.3) &amp; (x &lt; 0.7)]</pre>
+  <pre class="o" data-out="expr">array([0.56748696, 0.58377467, 0.49764147])</pre></div>
+  <div class="note trap"><div class="lbl"><code>&amp;</code>, not <code>and</code></div><p>For arrays, combine conditions with <code>&amp;</code> (and), <code>|</code> (or) and <code>~</code> (not), and put each condition in brackets. <code>x &gt; 0.3 and x &lt; 0.7</code> raises <code>ValueError: The truth value of an array … is ambiguous</code>.</p></div>
+  <div class="cell" data-label="extra — a slice is a view: changing it changes the original"><pre class="py">m = np.arange(6)
+part = m[1:4]
+part[0] = 99
+print(m)            # the 99 shows up in m too
+safe = m[1:4].copy()  # use .copy() when you need an independent array</pre>
+  <pre class="o">[ 0 99  2  3  4  5]</pre></div>
+  <div class="lab" id="lab-sel">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Which elements does it select?</span></div>
+    <div class="lab-body">
+      <p class="hint"><code>a = np.arange(20).reshape(4, 5)</code>. Each element's value is its position, so you can see exactly what an expression picks. Choose one or type your own, then press Enter. It runs in real NumPy.</p>
+      <div class="row" id="sl-pre"></div>
+      <div class="row"><input class="txt" id="sl-expr" value="a[1:3, :]" style="flex:1;min-width:12rem" spellcheck="false"><button class="btn primary" id="sl-go">▶ select</button></div>
+      <div class="row" style="align-items:flex-start;gap:1.2rem"><div class="agrid" id="sl-grid" style="grid-template-columns:repeat(5,auto)"></div><pre class="flow-out" id="sl-out" style="flex:1;min-width:12rem;margin:.4rem 0"></pre></div>
+      <div class="explain" id="sl-exp"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-math">
+  <div class="sec-head"><span class="sec-num">6.6</span><h2>Maths on whole arrays</h2></div>
+  <p>Arithmetic between two arrays of the same shape works <strong>element by element</strong>, with no loop:</p>
+  <div class="cell" data-label="two arrays"><pre class="py">a = np.array([1, 2, 3])
+b = np.array([4, 5, 6])</pre></div>
+  <div class="cell" data-label="+ adds matching elements: 1+4, 2+5, 3+6"><pre class="py">a + b</pre>
+  <pre class="o" data-out="expr">array([5, 7, 9])</pre></div>
+  <div class="cell" data-label="* multiplies matching elements: 1·4, 2·5, 3·6"><pre class="py">a * b</pre>
+  <pre class="o" data-out="expr">array([ 4, 10, 18])</pre></div>
+  <div class="cell" data-label="the dot product: multiply matching elements, then add them up"><pre class="py">a.dot(b)</pre>
+  <pre class="o" data-out="expr">32</pre></div>
+  <p>That's 1·4 + 2·5 + 3·6 = 4 + 10 + 18 = <strong>32</strong>. For 2-D arrays, <code>dot</code> is matrix multiplication, and you can also write it as <code>a @ b</code>.</p>
+  <div class="note trap"><div class="lbl">Lists don't do maths</div><p>The same operators mean something else for lists. <code>+</code> joins two lists and <code>* 2</code> repeats one. Check the outputs below.</p></div>
+  <div class="cell" data-label="the same operators on plain lists"><pre class="py">print([1, 2, 3] + [4, 5, 6])
+print([1, 2, 3] * 2)
+print(np.array([1, 2, 3]) * 2)</pre>
+  <pre class="o">[1, 2, 3, 4, 5, 6]
+[1, 2, 3, 1, 2, 3]
+[2 4 6]</pre></div>
+  <div class="cell" data-label="extra — a single number is applied to every element (broadcasting)"><pre class="py">prices = np.array([10.0, 20.0, 35.0])
+print(prices * 1.14)     # add 14% tax to every price
+print(prices - prices.mean())</pre>
+  <pre class="o">[11.4 22.8 39.9]
+[-11.66666667  -1.66666667  13.33333333]</pre></div>
+  <div class="cell" data-label="extra — a row is applied to every row of a table (shapes (2, 3) and (3,))"><pre class="py">table = np.array([[1, 2, 3], [4, 5, 6]])
+print(table + np.array([10, 20, 30]))</pre>
+  <pre class="o">[[11 22 33]
+ [14 25 36]]</pre></div>
+  <div class="cell" data-label="extra — shapes that don't match raise an error"><pre class="py">np.array([1, 2, 3]) + np.array([1, 2])</pre>
+  <pre class="o err">ValueError: operands could not be broadcast together with shapes (3,) (2,) </pre></div>
+  <div class="cell" data-label="extra — maths functions work element by element too"><pre class="py">print(np.sqrt(np.array([1, 4, 9, 16])))
+print(np.round(np.array([1.234, 5.678]), 1))</pre>
+  <pre class="o">[1. 2. 3. 4.]
+[1.2 5.7]</pre></div>
+</section>
+
+<section class="section" id="s-stats">
+  <div class="sec-head"><span class="sec-num">6.7</span><h2>Sorting and summary numbers</h2></div>
+  <div class="cell" data-label="sorted copy (c itself is unchanged)"><pre class="py">c = np.array([5, 2, 3, 1])
+np.sort(c)</pre>
+  <pre class="o" data-out="expr">array([1, 2, 3, 5])</pre></div>
+  <div class="cell" data-label="smallest and largest"><pre class="py">print(np.min(c), np.max(c))</pre>
+  <pre class="o">1 5</pre></div>
+  <div class="cell" data-label="extra — the usual statistics, as functions or as methods"><pre class="py">print(c.sum(), c.mean(), c.std())
+print(np.argmax(c), np.argmin(c))   # positions of the largest and smallest</pre>
+  <pre class="o">11 2.75 1.479019945774904
+0 3</pre></div>
+  <div class="cell" data-label="extra — on a table, axis=0 goes down the columns, axis=1 along the rows"><pre class="py">t = np.array([[1, 2, 3], [4, 5, 6]])
+print(t.sum())          # everything: 21
+print(t.sum(axis=0))    # per column
+print(t.sum(axis=1))    # per row</pre>
+  <pre class="o">21
+[5 7 9]
+[ 6 15]</pre></div>
+  <div class="note plain"><div class="lbl">axis in plain English</div><p><code>axis=0</code> collapses the rows: you get one answer per <strong>column</strong>. <code>axis=1</code> collapses the columns: one answer per <strong>row</strong>. pandas (chapter 7) uses the same idea.</p></div>
+</section>
+
+<section class="section" id="s-reshape">
+  <div class="sec-head"><span class="sec-num">6.8</span><h2>Changing shape: <code>reshape</code> and <code>flatten</code></h2></div>
+  <p><code>reshape</code> arranges the same elements into a new shape. The one rule: the new shape must hold <strong>exactly the same number of elements</strong>.</p>
+  <div class="cell" data-label="40 random numbers as 5 rows × 8 columns"><pre class="py">s = np.random.random((5, 8))
+s.shape</pre>
+  <pre class="o" data-out="expr">(5, 8)</pre></div>
+  <div class="cell" data-label="the same 40 as 4 × 10 (and keep it by assigning back)"><pre class="py">s = s.reshape(4, 10)
+s.shape</pre>
+  <pre class="o" data-out="expr">(4, 10)</pre></div>
+  <div class="cell" data-label="3 × 9 = 27, not 40: an error"><pre class="py">s.reshape(3, 9)</pre>
+  <pre class="o err">ValueError: cannot reshape array of size 40 into shape (3,9)</pre></div>
+  <div class="cell" data-label="2 × 2 × 10 = 40: fine, now 3-D"><pre class="py">s.reshape(2, 2, 10).shape</pre>
+  <pre class="o" data-out="expr">(2, 2, 10)</pre></div>
+  <div class="cell" data-label="2 × 2 × 2 × 5 = 40: even 4-D"><pre class="py">s.reshape(2, 2, 2, 5).shape</pre>
+  <pre class="o" data-out="expr">(2, 2, 2, 5)</pre></div>
+  <div class="cell" data-label="s itself didn't change"><pre class="py">s.shape</pre>
+  <pre class="o" data-out="expr">(4, 10)</pre></div>
+  <div class="note key"><div class="lbl">reshape gives you a new array</div><p><code>s.reshape(2, 2, 10)</code> returns a reshaped array and leaves <code>s</code> as it was. That's why the code above writes <code>s = s.reshape(4, 10)</code> when the change should stick. (The result shares its data with <code>s</code>, like a slice, so it costs no copying.)</p></div>
+  <p><code>flatten</code> goes the other way: any shape becomes 1-D.</p>
+  <div class="cell" data-label="flatten: back to one long row of 40"><pre class="py">sf = s.flatten()
+sf.shape</pre>
+  <pre class="o" data-out="expr">(40,)</pre></div>
+  <div class="cell" data-label="extra — let NumPy work out one dimension with -1"><pre class="py">print(np.arange(12).reshape(3, -1))   # 12 / 3 = 4 columns
+print(np.arange(12).reshape(-1, 6).shape)</pre>
+  <pre class="o">[[ 0  1  2  3]
+ [ 4  5  6  7]
+ [ 8  9 10 11]]
+(2, 6)</pre></div>
+  <div class="lab" id="lab-reshape">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">Reshape 24 tiles</span></div>
+    <div class="lab-body">
+      <p class="hint"><code>np.arange(24).reshape(…)</code>. Type a shape. The colours run from 0 to 23, so you can follow how NumPy fills the new shape: the <b>last</b> dimension fills first, row by row.</p>
+      <div class="row" id="rs-pre"></div>
+      <div class="row"><span class="mono" style="font-size:.84rem">np.arange(24).reshape(</span><input class="txt" id="rs-shape" value="4, 6" size="10" spellcheck="false"><span class="mono" style="font-size:.84rem">)</span></div>
+      <div class="tiles" id="rs-tiles"></div>
+      <div class="explain" id="rs-exp"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-speed">
+  <div class="sec-head"><span class="sec-num">6.9</span><h2>How much faster? Measure it</h2></div>
+  <p>Chapter 5's tools answer this directly. Sum the squares of a million numbers, once with a Python loop over a list and once with NumPy:</p>
+  <div class="cell" data-label="the same job three ways, timed"><pre class="py">import timeit
+
+nums = list(range(1_000_000))
+arr = np.arange(1_000_000)
+
+t1 = timeit.timeit('sum([v * v for v in nums])', globals=globals(), number=3) / 3
+t2 = timeit.timeit('(arr * arr).sum()', globals=globals(), number=3) / 3
+t3 = timeit.timeit('arr.dot(arr)', globals=globals(), number=3) / 3
+print(f"list + loop: {t1:.4f} s")
+print(f"numpy a*a:   {t2:.4f} s   ({t1 / t2:.0f}x faster)")
+print(f"numpy dot:   {t3:.4f} s   ({t1 / t3:.0f}x faster)")</pre>
+  <pre class="o">list + loop: 0.4598 s
+numpy a*a:   0.0055 s   (84x faster)
+numpy dot:   0.0036 s   (128x faster)</pre></div>
+  <div class="note ok"><div class="lbl">Vectorise</div><p>Replacing a Python loop over the elements with one whole-array operation is called <strong>vectorising</strong>. It's the most important speed habit in numerical Python. If you're writing <code>for i in range(len(arr))</code> over a NumPy array, there's usually a one-line array version.</p></div>
+  <div class="lab" id="lab-pred">
+    <div class="lab-head"><span class="badge">try it</span><span class="title">List or array? Predict the output</span></div>
+    <div class="lab-body">
+      <p class="hint">Assume <code>import numpy as np</code>. Pick what each line gives.</p>
+      <div id="pr-list"></div>
+      <div class="row"><span class="stat"><span class="k2">score</span><span class="v" id="pr-score">0 / 0</span></span><button class="btn" id="pr-reset">↺ start again</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s-quiz">
+  <div class="sec-head"><span class="sec-num">✓</span><h2>Check yourself</h2></div>
+  <div class="quiz" data-id="l6">
+    <div class="quiz-top"><h3>Chapter 6 quiz</h3><span class="quiz-score"></span></div>
+    <div class="q" data-a="2"><div class="q-text">What is <code>np.array([[1, 2, 3], [4, 5, 6]]).shape</code>?</div>
+      <div class="q-opts"><button class="q-opt"><code>(3, 2)</code></button><button class="q-opt"><code>6</code></button><button class="q-opt"><code>(2, 3)</code></button><button class="q-opt"><code>2</code></button></div>
+      <div class="q-fb">2 rows, 3 columns: <code>(2, 3)</code>. Its <code>size</code> is 6 and its <code>ndim</code> is 2.</div></div>
+    <div class="q" data-a="0"><div class="q-text">An array has shape <code>(2, 2, 3)</code>. What are its <code>ndim</code> and <code>size</code>?</div>
+      <div class="q-opts"><button class="q-opt">3 and 12</button><button class="q-opt">2 and 7</button><button class="q-opt">3 and 7</button><button class="q-opt">12 and 3</button></div>
+      <div class="q-fb">ndim = number of entries in the shape (3); size = their product (2 × 2 × 3 = 12).</div></div>
+    <div class="q" data-a="3"><div class="q-text">Why does <code>np.zeros(4, 6)</code> fail?</div>
+      <div class="q-opts"><button class="q-opt">zeros only makes 1-D arrays</button><button class="q-opt">6 is too big</button><button class="q-opt">It should be <code>np.zero</code></button><button class="q-opt">The shape must be one tuple: <code>np.zeros((4, 6))</code></button></div>
+      <div class="q-fb">The second argument is the dtype. Pass the shape as a single tuple.</div></div>
+    <div class="q" data-a="1"><div class="q-text"><code>x</code> is 4 × 3. What does <code>x[1:3, :]</code> give?</div>
+      <div class="q-opts"><button class="q-opt">Rows 1, 2 and 3</button><button class="q-opt">Rows 1 and 2, all columns</button><button class="q-opt">Columns 1 and 2</button><button class="q-opt">The element at row 1, column 3</button></div>
+      <div class="q-fb">Slices stop before the end: rows 1 and 2. <code>:</code> keeps every column.</div></div>
+    <div class="q" data-a="2"><div class="q-text">What does <code>x[x &gt; 0.3]</code> return?</div>
+      <div class="q-opts"><button class="q-opt">An array of True/False, same shape as x</button><button class="q-opt">The positions of values above 0.3</button><button class="q-opt">A 1-D array of the values above 0.3</button><button class="q-opt">An error</button></div>
+      <div class="q-fb"><code>x &gt; 0.3</code> alone is the True/False mask; using it as an index keeps the matching values, flattened to 1-D.</div></div>
+    <div class="q" data-a="0"><div class="q-text"><code>a = np.array([1, 2, 3])</code>, <code>b = np.array([4, 5, 6])</code>. What is <code>a.dot(b)</code>?</div>
+      <div class="q-opts"><button class="q-opt"><code>32</code></button><button class="q-opt"><code>array([4, 10, 18])</code></button><button class="q-opt"><code>array([5, 7, 9])</code></button><button class="q-opt"><code>21</code></button></div>
+      <div class="q-fb">1·4 + 2·5 + 3·6 = 32. <code>a * b</code> is the element-wise <code>[4, 10, 18]</code>.</div></div>
+    <div class="q" data-a="1"><div class="q-text">What is <code>[1, 2, 3] * 2</code> (a plain list)?</div>
+      <div class="q-opts"><button class="q-opt"><code>[2, 4, 6]</code></button><button class="q-opt"><code>[1, 2, 3, 1, 2, 3]</code></button><button class="q-opt">An error</button><button class="q-opt"><code>12</code></button></div>
+      <div class="q-fb">Lists repeat. Only <code>np.array([1, 2, 3]) * 2</code> gives <code>[2, 4, 6]</code>.</div></div>
+    <div class="q" data-a="3"><div class="q-text"><code>s</code> has shape <code>(4, 10)</code>. Which reshape fails?</div>
+      <div class="q-opts"><button class="q-opt"><code>s.reshape(2, 20)</code></button><button class="q-opt"><code>s.reshape(2, 2, 10)</code></button><button class="q-opt"><code>s.reshape(40)</code></button><button class="q-opt"><code>s.reshape(3, 9)</code></button></div>
+      <div class="q-fb">3 × 9 = 27 ≠ 40. The new shape must hold exactly the same number of elements.</div></div>
+    <div class="q" data-a="2"><div class="q-text">After <code>s.reshape(2, 2, 10)</code> (not assigned to anything), what is <code>s.shape</code>?</div>
+      <div class="q-opts"><button class="q-opt"><code>(2, 2, 10)</code></button><button class="q-opt"><code>(40,)</code></button><button class="q-opt">Still <code>(4, 10)</code></button><button class="q-opt">An error</button></div>
+      <div class="q-fb">reshape returns a new array. Write <code>s = s.reshape(...)</code> to keep it.</div></div>
+    <div class="q" data-a="1"><div class="q-text"><code>t = np.array([[1, 2, 3], [4, 5, 6]])</code>. What is <code>t.sum(axis=0)</code>?</div>
+      <div class="q-opts"><button class="q-opt"><code>array([6, 15])</code></button><button class="q-opt"><code>array([5, 7, 9])</code></button><button class="q-opt"><code>21</code></button><button class="q-opt"><code>array([1, 4])</code></button></div>
+      <div class="q-fb">axis=0 adds down each column: 1+4, 2+5, 3+6. <code>axis=1</code> would give one sum per row, <code>[6, 15]</code>.</div></div>
+    <div class="row"><button class="btn quiz-reset">↺ try again</button></div>
+  </div>
+</section>
+
+<section class="section" id="s-sum">
+  <div class="sec-head"><span class="sec-num">★</span><h2>Summary</h2></div>
+  <div class="summary"><ul>
+    <li><code>import numpy as np</code>. An <code>ndarray</code> holds elements of one type in one block of memory; operations run on the whole array in C.</li>
+    <li>Make arrays with <code>np.array(list)</code>, <code>np.arange</code>, <code>np.zeros((r, c))</code>, <code>np.ones</code>, <code>np.eye</code>, <code>np.diag</code>, <code>np.random.random((r, c))</code>.</li>
+    <li>Describe them: <code>.shape</code> (lengths per dimension), <code>.ndim</code> (how many dimensions), <code>.size</code> (how many elements).</li>
+    <li>Select: <code>x[0]</code> (a row), <code>x[0, 1]</code> (one element), <code>x[1:3, :]</code> (a slice), <code>x[x &gt; 0.3]</code> (a boolean mask).</li>
+    <li><code>+ - * /</code> work element by element; <code>a.dot(b)</code> is the dot product. Lists behave differently (<code>+</code> joins, <code>*</code> repeats).</li>
+    <li><code>np.sort</code>, <code>np.min</code>, <code>np.max</code>, <code>.sum()</code>, <code>.mean()</code>; <code>axis=0</code> per column, <code>axis=1</code> per row.</li>
+    <li><code>reshape</code> needs the same number of elements and returns a new array; <code>flatten</code> makes it 1-D.</li>
+  </ul></div>
+</section>
+
+<div id="lec-nav"></div>
+</main>
+<aside class="toc"></aside>
+</div>
+
+<script>
+document.addEventListener('ds:ready', () => {
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = window.DS_ESC, HL = window.DS_HL, K = window.DS_KERNEL;
+  const hl = s => HL ? HL(s) : esc(s);
+
+  /* ---------- selection painter ---------- */
+  (function () {
+    const PRE = ['a[0]', 'a[1, 3]', 'a[1:3, :]', 'a[:, 1]', 'a[1:3, 2:4]', 'a[-1]', 'a[::2, ::2]', 'a[a > 12]', 'a[a % 2 == 0]', 'a[0][1]'];
+    const WHY = {
+      'a[0]': 'One index on a 2-D array picks a whole <b>row</b>: row 0.',
+      'a[1, 3]': '<code>[row, column]</code>: row 1, column 3. One element, a plain number.',
+      'a[1:3, :]': 'Rows 1 and 2 (the slice stops before 3), and <code>:</code> = every column.',
+      'a[:, 1]': 'Every row, column 1: a whole column, returned as a 1-D array.',
+      'a[1:3, 2:4]': 'Slicing both ways cuts out a block: rows 1–2, columns 2–3.',
+      'a[-1]': 'Negative indexes count from the end: the last row.',
+      'a[::2, ::2]': 'A step of 2 in both dimensions: every other row, every other column.',
+      'a[a > 12]': 'A boolean mask: every element whose value is above 12, returned as a flat 1-D array.',
+      'a[a % 2 == 0]': 'Another mask: the even numbers.',
+      'a[0][1]': 'Two steps: <code>a[0]</code> is row 0, then <code>[1]</code> is its element 1. Same element as <code>a[0, 1]</code>, but the comma version is one step and is the usual NumPy style.'
+    };
+    const grid = $('#sl-grid');
+    grid.innerHTML = Array.from({ length: 20 }, (_, i) => `<span>${i}</span>`).join('');
+    $('#sl-pre').innerHTML = '<span class="seg" style="flex-wrap:wrap">' + PRE.map(p => `<button class="btn" data-e="${esc(p)}">${esc(p)}</button>`).join('') + '</span>';
+    async function go() {
+      const e = $('#sl-expr').value.trim(); if (!e) return;
+      $$('#sl-pre .btn').forEach(b => b.classList.toggle('on', b.dataset.e === e));
+      $('#sl-out').textContent = 'running…';
+      const code = `import numpy as _np, json as _j\n_a = _np.arange(20).reshape(4, 5)\ntry:\n    _r = eval(${JSON.stringify(e)}, {"a": _a, "np": _np})\n    _v = _np.asarray(_r)\n    _sel = sorted(set(int(v) for v in _v.ravel() if float(v).is_integer() and 0 <= v < 20)) if _v.dtype.kind in "iu" else []\n    print("@@" + _j.dumps({"ok": True, "repr": repr(_r), "shape": list(_v.shape), "sel": _sel}))\nexcept Exception as _e:\n    print("@@" + _j.dumps({"ok": False, "repr": type(_e).__name__ + ": " + str(_e)}))`;
+      try {
+        const r = await K.run(code);
+        const line = (r.out || '').split('\n').find(l => l.startsWith('@@'));
+        const d = line ? JSON.parse(line.slice(2)) : { ok: false, repr: r.err || 'no result' };
+        $('#sl-out').textContent = d.repr;
+        $('#sl-out').style.color = d.ok ? '' : 'var(--coral)';
+        $$('#sl-grid span').forEach((s, i) => s.classList.toggle('on', d.ok && d.sel.includes(i)));
+        $('#sl-exp').innerHTML = d.ok ? `${WHY[e] || 'Highlighted: the elements whose values appear in the result.'} <span class="muted">Result shape: (${d.shape.join(', ')}${d.shape.length === 1 ? ',' : ''})${d.shape.length === 0 ? ' — a single number' : ''}.</span>` : 'That expression raised an error. Index with <code>a[row, column]</code>; rows go 0–3, columns 0–4.';
+      } catch (err) { $('#sl-out').textContent = 'Could not start Python: ' + err.message; }
+    }
+    $$('#sl-pre .btn').forEach(b => b.addEventListener('click', () => { $('#sl-expr').value = b.dataset.e; go(); }));
+    $('#sl-go').addEventListener('click', go);
+    $('#sl-expr').addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
+    $('#sl-exp').innerHTML = 'Press <b>select</b> (Python starts the first time, which takes a few seconds).';
+  })();
+
+  /* ---------- reshape tiles ---------- */
+  (function () {
+    const PRE = ['24', '4, 6', '6, 4', '3, 8', '2, 3, 4', '2, 2, 6', '-1, 8', '5, 5'];
+    $('#rs-pre').innerHTML = '<span class="seg" style="flex-wrap:wrap">' + PRE.map(p => `<button class="btn" data-s="${p}">(${p})</button>`).join('') + '</span>';
+    const col = i => `hsl(${200 - i * 7.5}, 70%, ${72 - (i % 2) * 4}%)`;
+    function draw() {
+      const raw = $('#rs-shape').value.trim();
+      $$('#rs-pre .btn').forEach(b => b.classList.toggle('on', b.dataset.s.replace(/\s/g, '') === raw.replace(/\s/g, '')));
+      let dims = raw.split(',').map(s => s.trim()).filter(s => s !== '').map(Number);
+      if (!dims.length || dims.some(d => !Number.isInteger(d) || (d < 1 && d !== -1)) || dims.filter(d => d === -1).length > 1) { $('#rs-tiles').innerHTML = ''; $('#rs-exp').innerHTML = 'Type whole numbers separated by commas, for example <code>4, 6</code>. One of them may be <code>-1</code>.'; return; }
+      if (dims.includes(-1)) {
+        const known = dims.filter(d => d !== -1).reduce((a, b) => a * b, 1);
+        if (24 % known) { $('#rs-tiles').innerHTML = ''; $('#rs-exp').innerHTML = `<span style="color:var(--coral)">ValueError: cannot reshape array of size 24 into shape (${dims.join(',')})</span> — 24 isn't divisible by ${known}.`; return; }
+        dims = dims.map(d => d === -1 ? 24 / known : d);
+      }
+      const prod = dims.reduce((a, b) => a * b, 1);
+      if (prod !== 24) { $('#rs-tiles').innerHTML = ''; $('#rs-exp').innerHTML = `<span style="color:var(--coral)">ValueError: cannot reshape array of size 24 into shape (${dims.join(',')})</span> — ${dims.join(' × ')} = ${prod}, not 24.`; return; }
+      const cols = dims[dims.length - 1], rows = dims.length >= 2 ? dims[dims.length - 2] : 1;
+      const per = rows * cols, blocks = 24 / per;
+      let html = '';
+      for (let b = 0; b < blocks; b++) {
+        html += `<div class="blk" style="grid-template-columns:repeat(${cols},auto)">` + Array.from({ length: per }, (_, k) => { const i = b * per + k; return `<span style="background:${col(i)}">${i}</span>`; }).join('') + '</div>';
+      }
+      $('#rs-tiles').innerHTML = html;
+      const nd = dims.length;
+      $('#rs-exp').innerHTML = `shape <b>(${dims.join(', ')}${nd === 1 ? ',' : ''})</b> · ndim <b>${nd}</b> · size <b>24</b>. ` + (nd === 1 ? 'One dimension: a single row.' : nd === 2 ? `${rows} rows of ${cols}. Numbers fill each row before moving down.` : `${blocks} block${blocks > 1 ? 's' : ''} (dashed boxes) of ${rows} × ${cols}. The last dimension fills first, then the next, then the next block.`);
+    }
+    $$('#rs-pre .btn').forEach(b => b.addEventListener('click', () => { $('#rs-shape').value = b.dataset.s; draw(); }));
+    $('#rs-shape').addEventListener('input', draw);
+    draw();
+  })();
+
+  /* ---------- list or array? ---------- */
+  (function () {
+    const Q = [
+      ['[1, 2, 3] + [4, 5, 6]', ['[5, 7, 9]', '[1, 2, 3, 4, 5, 6]', 'TypeError'], 1, 'For lists, <code>+</code> joins them end to end.'],
+      ['np.array([1, 2, 3]) + np.array([4, 5, 6])', ['array([5, 7, 9])', 'array([1, 2, 3, 4, 5, 6])', '21'], 0, 'For arrays, <code>+</code> adds element by element.'],
+      ['[1, 2, 3] * 2', ['[2, 4, 6]', '[1, 2, 3, 1, 2, 3]', 'TypeError'], 1, 'A list times a number repeats the list.'],
+      ['np.array([1, 2, 3]) * 2', ['array([2, 4, 6])', 'array([1, 2, 3, 1, 2, 3])', 'TypeError'], 0, 'The 2 is applied to every element.'],
+      ['np.array([1, 2, 3]) + 10', ['TypeError', 'array([11, 12, 13])', 'array([1, 2, 3, 10])'], 1, 'Broadcasting: the single number is added to every element.'],
+      ['[1, 2, 3] + 10', ['[11, 12, 13]', '[1, 2, 3, 10]', 'TypeError'], 2, 'A list can only be joined with another list: <em>can only concatenate list (not "int") to list</em>.'],
+      ['np.array([1, 2.5, 3]).dtype', ["dtype('int64')", "dtype('float64')", 'mixed'], 1, 'All elements must share one type, so the integers become floats.'],
+      ['len(np.zeros((3, 4)))', ['12', '3', '(3, 4)'], 1, '<code>len</code> counts only the first dimension (rows). <code>.size</code> would be 12.']
+    ];
+    let right = 0, done = 0;
+    function draw() {
+      right = done = 0;
+      $('#pr-list').innerHTML = Q.map((q, i) => `<div class="predict" data-i="${i}"><pre>${hl(q[0])}</pre><div class="opts">${q[1].map((o, j) => `<button class="btn" data-j="${j}">${esc(o)}</button>`).join('')}</div><div class="fb"></div></div>`).join('');
+      $$('#pr-list .predict').forEach(row => {
+        const q = Q[+row.dataset.i], btns = Array.from(row.querySelectorAll('.btn'));
+        btns.forEach(b => b.addEventListener('click', () => {
+          if (row.classList.contains('done')) return;
+          const j = +b.dataset.j; row.classList.add('done'); done++;
+          btns[q[2]].classList.add('right');
+          if (j === q[2]) right++; else b.classList.add('wrong');
+          row.querySelector('.fb').innerHTML = (j === q[2] ? '<b style="color:var(--green)">Right.</b> ' : '<b style="color:var(--coral)">Not quite.</b> ') + q[3];
+          $('#pr-score').textContent = `${right} / ${done}` + (done === Q.length ? (right === Q.length ? '  ✓ all right' : '  done') : '');
+        }));
+      });
+      $('#pr-score').textContent = '0 / 0';
+    }
+    $('#pr-reset').addEventListener('click', draw);
+    draw();
+  })();
+});
+</script>
+</body>
+</html>
