@@ -18,8 +18,8 @@
       <div class="eyebrow">chapter 1 <b>·</b> introduction</div>
       <h1>Python is slow. <span class="u">Your code</span> doesn't have to be.</h1>
       <p class="lead">What Python is, the three design choices that make it slower than C (interpreted, dynamically typed, single-threaded), and the practical habits that make your programs faster — each one measured live in the Speed Lab, so you can see which tips really pay off. Then a map of what comes next: OOP, decorators, generators, profiling, the data-science libraries and big data.</p>
-      <div class="tags"><span>bytecode</span><span>dynamic typing</span><span>GIL</span><span>list comprehension</span><span>join</span><span>set vs list</span><span>timeit</span><span>numpy</span><span>Spark</span></div>
-      <div class="meta"><span><b>You need:</b> basic Python</span><span><b>Hands-on:</b> 16 live cells · 5 labs · quiz</span></div>
+      <div class="tags"><span>bytecode</span><span>dynamic typing</span><span>GIL</span><span>list comprehension</span><span>join</span><span>set vs list</span><span>timeit</span><span>numpy</span></div>
+      <div class="meta"><span><b>You need:</b> basic Python</span><span><b>Hands-on:</b> 15 live cells · 4 labs · quiz</span></div>
     </div>
     <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> import this<br><span class="o">Beautiful is better than ugly.</span><br><span class="o">Simple is better than complex.</span><br><span class="o">Readability counts.</span><br><span class="p">&gt;&gt;&gt;</span> type(Python)<br><span class="o">&lt;class 'easy-to-write, slow-to-run'&gt;</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
   </div>
@@ -367,37 +367,6 @@ NumPy array: 0.0087 s  -&gt;  about 57x faster</pre></div>
   <p>There are two more ways to go faster when a single core isn't enough: <strong>multiprocessing / parallel programming</strong> (several processes at once, side-stepping the GIL) and <strong>GPU acceleration</strong> (thousands of small cores, used by deep-learning libraries).</p>
 </section>
 
-<section class="section" id="s-big">
-  <div class="sec-head"><span class="sec-num">1.6</span><h2>Big data: Hadoop and Spark</h2></div>
-  <p>When data is too big for one computer, it is split across many. Python talks to the two classic systems:</p>
-  <div class="grid">
-    <div class="obj"><div class="ty">Apache <b>Hadoop</b></div><div class="bd"><p>Stores huge files across many machines (<strong>HDFS</strong>) and processes them with <strong>MapReduce</strong>: each machine works on its own piece (map), then the partial results are combined (reduce). Reads and writes to disk between steps.</p></div></div>
-    <div class="obj"><div class="ty">Apache <b>Spark</b></div><div class="bd"><p>The same idea, but keeps data <strong>in memory</strong> between steps, so it is much faster, especially for repeated computations like machine learning. Python uses it through <strong>PySpark</strong>.</p></div></div>
-  </div>
-  <div class="lab" id="lab-mr">
-    <div class="lab-head"><span class="badge">see it</span><span class="title">MapReduce word count, step by step</span></div>
-    <div class="lab-body">
-      <p class="hint">Each line is a "chunk" on a different machine. Edit the text, then step through map → shuffle → reduce.</p>
-      <textarea class="txt" id="mr-in" spellcheck="false" style="width:100%;min-height:90px">data science with python
-python for big data
-spark makes big data fast</textarea>
-      <div class="row"><span class="seg"><button class="btn on" data-s="0">1 · map</button><button class="btn" data-s="1">2 · shuffle</button><button class="btn" data-s="2">3 · reduce</button></span></div>
-      <div id="mr-out" class="grid" style="margin-top:.4rem"></div>
-      <div class="explain" id="mr-exp"></div>
-    </div>
-  </div>
-  <div class="cell" data-label="the same word count in plain Python"><pre class="py">text = """data science with python
-python for big data
-spark makes big data fast"""
-
-counts = {}
-for word in text.split():
-    counts[word] = counts.get(word, 0) + 1
-
-sorted(counts.items(), key=lambda kv: kv[1], reverse=True)[:4]</pre>
-  <pre class="o" data-out="expr">[('data', 3), ('python', 2), ('big', 2), ('science', 1)]</pre></div>
-</section>
-
 <section class="section" id="s-quiz">
   <div class="sec-head"><span class="sec-num">✓</span><h2>Check yourself</h2></div>
   <div class="quiz" data-id="l1">
@@ -420,9 +389,6 @@ sorted(counts.items(), key=lambda kv: kv[1], reverse=True)[:4]</pre>
     <div class="q" data-a="0"><div class="q-text">What's the naming convention for a class?</div>
       <div class="q-opts"><button class="q-opt"><code>CamelCase</code>, like <code>BankAccount</code></button><button class="q-opt"><code>snake_case</code>, like <code>bank_account</code></button><button class="q-opt">ALL_CAPS</button><button class="q-opt">anything, Python doesn't care</button></div>
       <div class="q-fb">PEP 8: CamelCase for classes, snake_case for variables and functions. Python doesn't enforce it, but everyone reads code faster when it's followed.</div></div>
-    <div class="q" data-a="1"><div class="q-text">How does Spark differ from Hadoop MapReduce?</div>
-      <div class="q-opts"><button class="q-opt">Spark only works on one computer</button><button class="q-opt">Spark keeps data in memory between steps, so it's much faster</button><button class="q-opt">Spark can't be used from Python</button><button class="q-opt">There is no difference</button></div>
-      <div class="q-fb">Hadoop writes intermediate results to disk; Spark keeps them in RAM. PySpark is Spark's Python interface.</div></div>
     <div class="row"><button class="btn quiz-reset">↺ try again</button></div>
   </div>
 </section>
@@ -435,7 +401,6 @@ sorted(counts.items(), key=lambda kv: kv[1], reverse=True)[:4]</pre>
     <li>Speed is the programmer's job: latest Python, readable code, locals over globals, the right data structure, comprehensions, <code>join</code>, fewer dot lookups, built-ins and libraries.</li>
     <li>Measure before optimising: <code>timeit</code> for small snippets, <code>cProfile</code> for whole programs.</li>
     <li>NumPy and friends are fast because the heavy work runs in C on whole arrays.</li>
-    <li>Too big for one machine → Hadoop (MapReduce on disk) or Spark (in memory, via PySpark).</li>
   </ul></div>
 </section>
 
@@ -571,23 +536,6 @@ document.addEventListener('ds:ready', () => {
     show();
   })();
 
-  /* ---------- MapReduce ---------- */
-  (function () {
-    let stage = 0;
-    function draw() {
-      const lines = $('#mr-in').value.split('\n').map(l => l.trim()).filter(Boolean);
-      const mapped = lines.map(l => l.toLowerCase().split(/\s+/).filter(Boolean).map(w => [w, 1]));
-      const groups = {}; mapped.flat().forEach(([w]) => { (groups[w] = groups[w] || []).push(1); });
-      let h = '';
-      if (stage === 0) h = mapped.map((m, i) => `<div class="obj"><div class="ty">machine <b>${i + 1}</b> · map</div><div class="bd" style="font-family:var(--f-mono);font-size:.8rem">${m.map(([w]) => `(${esc(w)}, 1)`).join('<br>')}</div></div>`).join('');
-      if (stage === 1) h = Object.entries(groups).map(([w, ones]) => `<div class="obj"><div class="ty">key <b>${esc(w)}</b></div><div class="bd" style="font-family:var(--f-mono);font-size:.8rem">[${ones.join(', ')}]</div></div>`).join('');
-      if (stage === 2) h = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([w, ones]) => `<div class="obj"><div class="ty">reduce</div><div class="bd" style="font-family:var(--f-mono)"><b>${esc(w)}</b>: ${ones.length}</div></div>`).join('');
-      $('#mr-out').innerHTML = h;
-      $('#mr-exp').innerHTML = ['<b>Map:</b> every machine turns its own chunk into (word, 1) pairs — in parallel, without talking to the others.', '<b>Shuffle:</b> all pairs with the same word are sent to the same place, so each word\'s 1s end up together.', '<b>Reduce:</b> each group is added up. Hadoop writes to disk between these steps; Spark keeps everything in memory.'][stage];
-    }
-    $$('#lab-mr [data-s]').forEach(b => b.addEventListener('click', () => { stage = +b.dataset.s; $$('#lab-mr [data-s]').forEach(x => x.classList.toggle('on', x === b)); draw(); }));
-    $('#mr-in').addEventListener('input', draw); draw();
-  })();
 });
 </script>
 </body>

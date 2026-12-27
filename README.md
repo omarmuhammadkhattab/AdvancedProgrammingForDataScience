@@ -8,7 +8,7 @@ Free interactive notes for anyone who knows basic Python and wants to write fast
 
 | Chapter | Topic |
 |---------|-------|
-| 01 | Writing fast Python: why Python is slow (interpreter, dynamic typing, the GIL), speed habits such as local variables, list comprehensions, sets and `join`, data science libraries, Hadoop and Spark |
+| 01 | Writing fast Python: why Python is slow (interpreter, dynamic typing, the GIL), speed habits such as local variables, list comprehensions, sets and `join`, data science libraries |
 | 02 | Object-oriented programming: classes, `__init__` and `self`, class vs instance attributes, inheritance, polymorphism, encapsulation |
 | 03 | Metaprogramming: closures, decorators, special methods, `__new__`, `type()`, metaclasses, generators |
 | 04 | Debugging and error handling: syntax, runtime and logical errors, input sanitization, `try` / `except` / `else` / `finally`, custom exceptions, `pdb`, test cases |
