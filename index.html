@@ -19,7 +19,7 @@
       <h1>Advanced Programming for <span class="u">Data Science</span></h1>
       <p class="lead">Interactive notes for anyone who knows basic Python and wants to write faster, cleaner code for data science, from classes and decorators to NumPy, pandas, Matplotlib and a first machine-learning model. Every example comes with its real output — and a real Python 3.12 runs in your browser, so you can edit any cell and run it yourself. No installation, nothing to set up.</p>
       <div class="tags"><span>performance</span><span>OOP</span><span>decorators</span><span>generators</span><span>debugging</span><span>profiling</span><span>NumPy</span><span>pandas</span><span>Matplotlib</span><span>scikit-learn</span><span>Keras</span></div>
-      <div class="meta"><span><b>You need:</b> basic Python (variables, loops, functions)</span><span><b>Inside:</b> 9 chapters · 412 live cells · 33 labs · 9 quizzes</span></div>
+      <div class="meta"><span><b>You need:</b> basic Python (variables, loops, functions)</span><span><b>Inside:</b> 9 chapters · 329 live cells · 27 labs · 9 quizzes</span></div>
     </div>
     <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> import this<br><span class="o">Beautiful is better than ugly.</span><br><span class="o">Explicit is better than implicit.</span><br><span class="o">Simple is better than complex.</span><br><span class="o">Readability counts.</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
   </div>
@@ -32,7 +32,7 @@
       <div class="ty">chapter <b>01</b> · lecture1.html</div>
       <div class="bd">
         <h3>Introduction: Python &amp; Performance</h3>
-        <p>What Python is, why it's slower than C (interpreter, dynamic typing, the GIL), and the habits that make your code faster: list comprehensions, <code>join</code>, local names, built-ins. Profiling and NumPy vectorisation.</p>
+        <p>What Python is, why it's slower than C (interpreter, dynamic typing, the GIL), and the habits that make your code faster: list comprehensions, <code>join</code>, local names, built-ins. Profiling and NumPy.</p>
         <div class="tags"><span>bytecode</span><span>GIL</span><span>timeit</span><span>cProfile</span><span>NumPy</span></div>
         <div class="prog"></div>
       </div>
@@ -42,7 +42,7 @@
       <div class="bd">
         <h3>Object-Oriented Programming</h3>
         <p>Classes and objects, <code>__init__</code> and <code>self</code>, instance vs class attributes, <code>getattr</code>, inheritance, polymorphism, and encapsulation with <code>_protected</code> and <code>__private</code> names.</p>
-        <div class="tags"><span>class</span><span>self</span><span>inheritance</span><span>polymorphism</span><span>name mangling</span></div>
+        <div class="tags"><span>class</span><span>self</span><span>inheritance</span><span>polymorphism</span><span>encapsulation</span></div>
         <div class="prog"></div>
       </div>
     </a>
@@ -60,7 +60,7 @@
       <div class="bd">
         <h3>Debugging &amp; Error Handling</h3>
         <p>Syntax, runtime and logical errors; the everyday exceptions; input sanitization; <code>try</code> / <code>except</code> / <code>else</code> / <code>finally</code>; raising your own exceptions; the <code>pdb</code> debugger; and test cases.</p>
-        <div class="tags"><span>exceptions</span><span>try / except</span><span>raise</span><span>pdb</span><span>assert</span></div>
+        <div class="tags"><span>exceptions</span><span>try / except</span><span>raise</span><span>pdb</span><span>test cases</span></div>
         <div class="prog"></div>
       </div>
     </a>
@@ -86,7 +86,7 @@
       <div class="ty">chapter <b>07</b> · lecture7.html</div>
       <div class="bd">
         <h3>pandas &amp; Matplotlib</h3>
-        <p>Series and DataFrames, <code>head</code>, <code>describe</code>, <code>info</code>, selecting with <code>loc</code> and <code>iloc</code>, missing values (<code>dropna</code>, <code>fillna</code>), CSV files, and plots: lines, markers, scatter, subplots.</p>
+        <p>Series and DataFrames, <code>head</code>, <code>describe</code>, <code>info</code>, selecting with <code>loc</code>, missing values (<code>dropna</code>, <code>fillna</code>), CSV files, and plots: lines, markers, scatter, subplots.</p>
         <div class="tags"><span>DataFrame</span><span>loc</span><span>NaN</span><span>read_csv</span><span>plot</span></div>
         <div class="prog"></div>
       </div>
@@ -95,7 +95,7 @@
       <div class="ty">chapter <b>08</b> · lecture8.html</div>
       <div class="bd">
         <h3>Machine Learning with scikit-learn</h3>
-        <p>A spam filter from 5,572 real text messages: <code>LabelEncoder</code>, a bag of words with <code>CountVectorizer</code>, <code>train_test_split</code>, Naive Bayes, accuracy, and how to judge it honestly.</p>
+        <p>A spam filter from 5,572 real text messages: <code>LabelEncoder</code>, a bag of words with <code>CountVectorizer</code>, <code>train_test_split</code>, Naive Bayes, accuracy, and classifying your own messages.</p>
         <div class="tags"><span>CountVectorizer</span><span>train/test</span><span>MultinomialNB</span><span>accuracy</span></div>
         <div class="prog"></div>
       </div>
@@ -104,8 +104,8 @@
       <div class="ty">chapter <b>09</b> · lecture9.html</div>
       <div class="bd">
         <h3>Neural Networks with Keras</h3>
-        <p>A first neural network on the Pima diabetes data: <code>Sequential</code>, <code>Dense</code>, relu and sigmoid, parameter counts, compile, epochs and batches, prediction. The same network trained live, and GPUs in Google Colab.</p>
-        <div class="tags"><span>Keras</span><span>Dense</span><span>epochs</span><span>MLPClassifier</span><span>Colab</span></div>
+        <p>A first neural network on the Pima diabetes data: <code>Sequential</code>, <code>Dense</code>, relu and sigmoid, parameter counts, compile, epochs and batches, prediction, and GPUs in Google Colab.</p>
+        <div class="tags"><span>Keras</span><span>Dense</span><span>epochs</span><span>predict</span><span>Colab</span></div>
         <div class="prog"></div>
       </div>
     </a>
@@ -124,7 +124,7 @@
   <div class="grid">
     <div class="obj"><div class="ty"><b>cells</b></div><div class="bd"><p>Each grey box is a code cell with its saved output underneath, exactly as Python produced it. Press <strong>▶ run</strong> to run it live, <strong>✎ edit</strong> to change the code (Shift+Enter runs), and <strong>⏫ run all above</strong> if a cell needs variables from earlier ones.</p></div></div>
     <div class="obj"><div class="ty"><b>live Python</b></div><div class="bd"><p>The first run downloads Python (about 10 MB, then cached) — give it a few seconds; pages that use pandas, scikit-learn or Matplotlib download those too the first time. All cells on a page share one namespace, like one notebook. The pill in the corner shows its state; <strong>restart</strong> clears every variable.</p></div></div>
-    <div class="obj"><div class="ty"><b>labs</b></div><div class="bd"><p>Dark-headed panels are hands-on labs: bytecode viewer, speed races, a decorator stack builder, a debugger to drive, array and DataFrame selection painters, a spam filter to test, a neural network to design and train. Click around — you can't break anything.</p></div></div>
+    <div class="obj"><div class="ty"><b>labs</b></div><div class="bd"><p>Dark-headed panels are hands-on labs: speed races, a decorator stack builder, a debugger to drive, array and DataFrame selection painters, a spam filter to test, a neural network to design. Click around — you can't break anything.</p></div></div>
     <div class="obj"><div class="ty"><b>colour key</b></div><div class="bd"><p><span class="badge-k" style="color:var(--py-blue);font-weight:700">blue</span> plain-English explanations · <span style="color:var(--coral);font-weight:700">coral</span> common traps · <span style="color:var(--py-yellow);font-weight:700;text-shadow:0 0 1px #0004">yellow</span> key ideas · <span style="color:var(--green);font-weight:700">green</span> worth knowing: analogies, real timings and practical advice. Cells labelled <em>extra</em> go one step further than the basics.</p></div></div>
   </div>
 

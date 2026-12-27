@@ -17,9 +17,9 @@
     <div>
       <div class="eyebrow">chapter 1 <b>·</b> introduction</div>
       <h1>Python is slow. <span class="u">Your code</span> doesn't have to be.</h1>
-      <p class="lead">What Python is, the three design choices that make it slower than C (interpreted, dynamically typed, single-threaded), and the practical habits that make your programs faster — each one measured live in the Speed Lab, so you can see which tips really pay off. Then a map of what comes next: OOP, decorators, generators, profiling, the data-science libraries and big data.</p>
+      <p class="lead">What Python is, the three design choices that make it slower than C (interpreted, dynamically typed, single-threaded), and the practical habits that make your programs faster — each one measured live in the Speed Lab, so you can see which tips really pay off. Then a map of what comes next: OOP, decorators, generators, profiling, and the data-science libraries.</p>
       <div class="tags"><span>bytecode</span><span>dynamic typing</span><span>GIL</span><span>list comprehension</span><span>join</span><span>set vs list</span><span>timeit</span><span>numpy</span></div>
-      <div class="meta"><span><b>You need:</b> basic Python</span><span><b>Hands-on:</b> 15 live cells · 4 labs · quiz</span></div>
+      <div class="meta"><span><b>You need:</b> basic Python</span><span><b>Hands-on:</b> 14 live cells · 2 labs · quiz</span></div>
     </div>
     <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> import this<br><span class="o">Beautiful is better than ugly.</span><br><span class="o">Simple is better than complex.</span><br><span class="o">Readability counts.</span><br><span class="p">&gt;&gt;&gt;</span> type(Python)<br><span class="o">&lt;class 'easy-to-write, slow-to-run'&gt;</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
   </div>
@@ -74,35 +74,9 @@ Namespaces are one honking great idea -- let's do more of those!</pre></div>
   <h3>1 · Python is interpreted</h3>
   <p>A <strong>compiled</strong> language (C) is translated once, ahead of time, into machine code the CPU runs directly. Python works in two steps:</p>
   <ol class="steps">
-    <li>Your source code is first <strong>compiled into bytecode</strong> — a simpler, lower-level list of instructions (saved as <code>.pyc</code> files in <code>__pycache__</code>). This is the "compile first" step, sometimes called ahead-of-time compilation.</li>
+    <li>Your source code is first <strong>compiled into bytecode</strong> — a simpler, lower-level list of instructions. This is the "compile first" step, sometimes called ahead-of-time compilation.</li>
     <li>The <strong>Python Virtual Machine (PVM)</strong> then reads that bytecode one instruction at a time and carries each one out. That reading-and-dispatching is the "interpreting", and each of your instructions costs many machine instructions.</li>
   </ol>
-  <p>You can see the bytecode with the built-in <code>dis</code> (disassembler) module:</p>
-  <div class="cell" data-label="the bytecode behind a tiny function"><pre class="py">import dis
-
-def add(a, b):
-    return a + b
-
-dis.dis(add)</pre>
-  <pre class="o">  3           0 RESUME                   0
-
-  4           2 LOAD_FAST                0 (a)
-              4 LOAD_FAST                1 (b)
-              6 BINARY_OP                0 (+)
-             10 RETURN_VALUE</pre></div>
-  <div class="lab" id="lab-dis">
-    <div class="lab-head"><span class="badge">lab</span><span class="title">Bytecode viewer — write any function, see what the PVM runs</span></div>
-    <div class="lab-body">
-      <textarea class="txt" id="dis-src" spellcheck="false" style="width:100%;min-height:120px;font-family:var(--f-mono)">def total(numbers):
-    s = 0
-    for n in numbers:
-        s = s + n
-    return s</textarea>
-      <div class="row"><button class="btn primary" id="dis-run">disassemble ▶</button><button class="btn" data-ex="while">example: while 1 vs while True</button><button class="btn" data-ex="comp">example: list comprehension</button></div>
-      <pre class="hl-py" id="dis-out" style="font-family:var(--f-mono);font-size:.78rem;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:.7rem .9rem;max-height:340px;overflow:auto;white-space:pre">(press disassemble)</pre>
-      <div class="explain">Each line is one bytecode instruction: <b>LOAD_FAST</b> fetches a local variable, <b>BINARY_OP</b> does the +, <b>RETURN_VALUE</b> returns. More instructions ≈ more work for the interpreter.</div>
-    </div>
-  </div>
 
 
   <div class="note lec"><div class="lbl">Worth knowing</div><p>Compiler vs interpreter: a compiler translates the whole program into machine code in one go. An interpreter works one statement at a time: translate a statement, run it, then come back for the next one. That back-and-forth costs time, and it's one of the main reasons Python is slower.</p></div>
@@ -131,15 +105,6 @@ print(type(a))</pre>
 
   <h3>3 · Python is single-threaded (the GIL)</h3>
   <p>A modern CPU has several cores. A program can split work into <strong>threads</strong> to use them at the same time. Standard Python (CPython) has a <strong>Global Interpreter Lock (GIL)</strong>: a single lock that a thread must hold to run Python bytecode. Only one thread can hold it at a time — so even with many threads, only one is executing Python code at any moment. Pure-Python number crunching therefore can't use more than one core.</p>
-  <div class="lab" id="lab-gil">
-    <div class="lab-head"><span class="badge">see it</span><span class="title">Three threads, one lock</span></div>
-    <div class="lab-body">
-      <div class="row"><span class="seg"><button class="btn on" data-g="cpu">CPU-bound work</button><button class="btn" data-g="io">I/O-bound work (downloads, files)</button></span><button class="btn yellow" id="gil-play">▶ play</button></div>
-      <svg class="dia" id="gil-svg" viewBox="0 0 640 190"></svg>
-      <div class="explain" id="gil-exp"></div>
-    </div>
-  </div>
-  <div class="note key"><div class="lbl">Good to know</div><ul><li>Threads <em>do</em> help when the work is waiting on input/output (network, disk): a thread releases the GIL while it waits.</li><li>For CPU-heavy work, Python uses <strong>multiprocessing</strong> (several processes, each with its own interpreter and GIL) — or libraries like NumPy that do the heavy lifting in C outside the GIL.</li><li>Python 3.13 (2024) added an experimental "free-threaded" build without the GIL; it isn't the default yet.</li></ul></div>
 </section>
 
 <section class="section" id="s-tips">
@@ -164,7 +129,7 @@ print(f"10,000 runs took {seconds:.3f} s")</pre>
   </div>
 
   <h3>Use the latest Python release</h3>
-  <p>Each new version gets faster for free. Python 3.11, for example, was about 25% faster than 3.10 on average, because the interpreter learned to specialise bytecode for the types it actually sees.</p>
+  <p>Each new version gets faster for free.</p>
 
   <h3>Keep your code simple and readable</h3>
   <ul>
@@ -373,7 +338,7 @@ NumPy array: 0.0087 s  -&gt;  about 57x faster</pre></div>
     <div class="quiz-top"><h3>Chapter 1 quiz</h3><span class="quiz-score"></span></div>
     <div class="q" data-a="2"><div class="q-text">What happens to your <code>.py</code> file before the Python Virtual Machine runs it?</div>
       <div class="q-opts"><button class="q-opt">It is compiled straight to machine code</button><button class="q-opt">Nothing — the PVM reads the text line by line</button><button class="q-opt">It is compiled into bytecode, which the PVM then interprets</button><button class="q-opt">It is converted to C</button></div>
-      <div class="q-fb">Source → bytecode (<code>dis</code> shows it) → interpreted by the PVM. That interpretation step is a big part of why Python is slower than C.</div></div>
+      <div class="q-fb">Source → bytecode → interpreted by the PVM. That interpretation step is a big part of why Python is slower than C.</div></div>
     <div class="q" data-a="0"><div class="q-text">Why does dynamic typing slow Python down?</div>
       <div class="q-opts"><button class="q-opt">Types are checked while the program runs, every time an operation happens</button><button class="q-opt">Python has no types</button><button class="q-opt">Variables must be declared twice</button><button class="q-opt">It forces everything to be a string</button></div>
       <div class="q-fb">A name can point to any type, so before <code>a + b</code> Python must look at what <code>a</code> and <code>b</code> currently are.</div></div>
@@ -414,20 +379,6 @@ document.addEventListener('ds:ready', () => {
   const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
   const K = window.DS_KERNEL, esc = window.DS_ESC, hl = window.DS_HL;
 
-  /* ---------- bytecode viewer ---------- */
-  (function () {
-    const EX = {
-      while: 'def loop_one():\n    while 1:\n        break\n\ndef loop_true():\n    while True:\n        break',
-      comp: 'def with_loop():\n    out = []\n    for n in range(5):\n        out.append(n * n)\n    return out\n\ndef with_comprehension():\n    return [n * n for n in range(5)]'
-    };
-    $$('#lab-dis [data-ex]').forEach(b => b.addEventListener('click', () => { $('#dis-src').value = EX[b.dataset.ex]; run(); }));
-    async function run() {
-      const out = $('#dis-out'); out.textContent = 'running…';
-      const py = `import dis, types\n_d = {}\nexec(${JSON.stringify($('#dis-src').value)}, _d)\nfor _k, _v in _d.items():\n    if isinstance(_v, types.FunctionType):\n        print(f"--- {_k} ---")\n        dis.dis(_v)\n        print()`;
-      try { const r = await K.run(py); out.textContent = r.err ? r.err : r.out; } catch (e) { out.textContent = 'Could not start Python: ' + e.message; }
-    }
-    $('#dis-run').addEventListener('click', run);
-  })();
 
   /* ---------- names → objects ---------- */
   (function () {
@@ -458,40 +409,6 @@ document.addEventListener('ds:ready', () => {
     draw();
   })();
 
-  /* ---------- GIL timeline ---------- */
-  (function () {
-    let mode = 'cpu', timer = null;
-    const TXT = {
-      cpu: '<b>CPU-bound</b> (pure-Python calculations): the lock passes from thread to thread, so at any moment only one is working. Three threads take about as long as doing the work one after another — no speed-up.',
-      io: '<b>I/O-bound</b> (waiting for the network or disk): a waiting thread releases the GIL (grey = waiting), so another thread can run meanwhile. The waits overlap and the whole job finishes much sooner — this is where threads <i>do</i> help in Python.'
-    };
-    function plan() {
-      const seq = [];
-      if (mode === 'cpu') { for (let t = 0; t < 12; t++) seq.push({ th: t % 3, start: t, len: 1, kind: 'run' }); }
-      else { [0, 1, 2].forEach(th => { seq.push({ th, start: th * 0.5, len: 0.5, kind: 'run' }); seq.push({ th, start: th * 0.5 + 0.5, len: 3, kind: 'wait' }); seq.push({ th, start: th * 0.5 + 3.5, len: 0.5, kind: 'run' }); }); }
-      return seq;
-    }
-    function draw(tNow) {
-      const seq = plan(), total = mode === 'cpu' ? 12 : 4.6, X = t => 110 + t / total * 500;
-      let h = '';
-      [0, 1, 2].forEach(th => { h += `<text x="14" y="${48 + th * 42}">thread ${th + 1}</text><line x1="110" x2="610" y1="${44 + th * 42}" y2="${44 + th * 42}" stroke="var(--line)"/>`; });
-      seq.forEach(s => {
-        if (s.start >= tNow) return;
-        const w = Math.min(s.len, tNow - s.start);
-        h += `<rect x="${X(s.start)}" y="${30 + s.th * 42}" width="${Math.max(1, X(s.start + w) - X(s.start))}" height="26" rx="4" style="fill:${s.kind === 'run' ? 'var(--py-blue)' : 'var(--faint)'};opacity:${s.kind === 'run' ? .85 : .45}"/>`;
-      });
-      const holder = seq.find(s => s.kind === 'run' && tNow >= s.start && tNow < s.start + s.len);
-      h += `<text x="110" y="172" class="muted">🔒 GIL held by: ${holder ? 'thread ' + (holder.th + 1) : (tNow >= total ? 'done' : 'nobody (all waiting)')}</text><text x="610" y="172" text-anchor="end" class="muted">time →</text>`;
-      $('#gil-svg').innerHTML = h;
-    }
-    function play() {
-      clearInterval(timer); let t = 0; const total = mode === 'cpu' ? 12 : 4.6;
-      timer = setInterval(() => { t += total / 120; draw(t); if (t >= total) clearInterval(timer); }, 30);
-    }
-    $$('#lab-gil [data-g]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.g; $$('#lab-gil [data-g]').forEach(x => x.classList.toggle('on', x === b)); $('#gil-exp').innerHTML = TXT[mode]; draw(99); }));
-    $('#gil-play').addEventListener('click', play);
-    $('#gil-exp').innerHTML = TXT.cpu; draw(99);
-  })();
 
   /* ---------- Speed Lab ---------- */
   (function () {

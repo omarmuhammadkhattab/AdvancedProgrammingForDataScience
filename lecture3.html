@@ -19,7 +19,7 @@
       <h1>Code that <span class="u">writes and wraps</span> other code.</h1>
       <p class="lead">Functions are objects, so you can pass them around, return them and wrap them: that's a <strong>decorator</strong>. Classes are objects too, made by <code>type</code>, so you can build them on the fly and control how they're made: that's a <strong>metaclass</strong>. And <strong>generators</strong> hand out values one at a time instead of all at once. Every cell runs live, in order, like one notebook.</p>
       <div class="tags"><span>first-class functions</span><span>closures</span><span>@decorator</span><span>__str__ / __repr__</span><span>__eq__</span><span>__new__</span><span>type()</span><span>metaclass</span><span>yield</span><span>next()</span></div>
-      <div class="meta"><span><b>Builds on:</b> chapter 2 (classes and objects)</span><span><b>Hands-on:</b> 110 live cells · 6 labs · quiz</span></div>
+      <div class="meta"><span><b>Builds on:</b> chapter 2 (classes and objects)</span><span><b>Hands-on:</b> 105 live cells · 6 labs · quiz</span></div>
     </div>
     <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> @star<br><span class="p">...</span> def printer(msg): print(msg)<br><span class="p">&gt;&gt;&gt;</span> printer("hello")<br><span class="o">********************</span><br><span class="o">hello</span><br><span class="o">********************</span><br><span class="p">&gt;&gt;&gt;</span> next(g)<br><span class="o">(2, 3, 5)</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
   </div>
@@ -50,7 +50,7 @@ type(x)</pre>
   <pre class="o" data-out="expr">type</pre></div>
   <div class="cell"><pre class="py">type(type)</pre>
   <pre class="o" data-out="expr">type</pre></div>
-  <div class="note key"><div class="lbl">The pattern</div><p>Whatever you start from, two steps of <code>type()</code> always land on <code>type</code>. <code>10</code> is made by <code>int</code>, a function is made by <code>function</code>, and <code>int</code>, <code>function</code> and <code>Person</code> are all made by <code>type</code>. Keep this picture: it's the whole idea behind metaclasses in 3.5.</p></div>
+  <div class="note key"><div class="lbl">The pattern</div><p>Whatever you start from, two steps of <code>type()</code> always land on <code>type</code>. <code>10</code> is made by <code>int</code>, a function is made by <code>function</code>, and <code>int</code>, <code>function</code> and <code>Person</code> are all made by <code>type</code>. Keep this picture: it's the whole idea behind metaclasses in 3.7.</p></div>
 </section>
 
 <section class="section" id="s-funcs">
@@ -76,12 +76,6 @@ print(type(result))</pre>
 9
 &lt;class 'int'&gt;</pre></div>
   <p><code>outer</code> has finished running, yet <code>add_five</code> still remembers <code>x = 5</code>. A function that remembers the variables of the function it was created in is called a <strong>closure</strong>.</p>
-  <div class="cell" data-label="extra — the remembered value is stored on the function"><pre class="py">add_ten = outer(10)
-print(add_five(1), add_ten(1))                   # same code, different memory
-print(add_five.__closure__[0].cell_contents)     # where x = 5 is kept</pre>
-  <pre class="o">10
-6 11
-5</pre></div>
   <h3>③ A function can be passed as an argument</h3>
   <div class="cell" data-label="pass the function itself, without ()"><pre class="py">def add(x, y):
     return x + y
@@ -159,26 +153,6 @@ def divide(a, b):
   <pre class="o">2.0</pre></div>
   <div class="cell" data-label="no crash: the decorator caught it first"><pre class="py">divide(4, 0)</pre>
   <pre class="o">Zero Division Error</pre></div>
-  <div class="cell" data-label="extra — a general decorator for ANY arguments: *args, **kwargs"><pre class="py">import time, functools
-
-def timer(fun):
-    @functools.wraps(fun)              # keep the original name and docstring
-    def inner(*args, **kwargs):        # accept whatever the function accepts
-        start = time.perf_counter()
-        result = fun(*args, **kwargs)
-        print(f"{fun.__name__} took {time.perf_counter() - start:.4f} s")
-        return result
-    return inner
-
-@timer
-def total(n):
-    return sum(range(n))
-
-print(total(1_000_000))
-print(total.__name__)</pre>
-  <pre class="o">total took 0.1272 s
-499999500000
-total</pre></div>
   <h3>Chaining decorators</h3>
   <div class="cell" data-label="one decorator"><pre class="py">def star(fun):
     def inner(msg):
@@ -296,13 +270,6 @@ Hello, data science
     <tr><td>used by</td><td><code>print(obj)</code>, <code>str(obj)</code>, f-strings</td><td><code>repr(obj)</code>, Jupyter's <code>Out[]</code>, objects inside a list</td></tr>
     <tr><td>if missing</td><td>falls back to <code>__repr__</code></td><td>the default <code>&lt;__main__.Person object at 0x…&gt;</code></td></tr>
   </table></div>
-  <div class="cell" data-label="extra — where each one shows up"><pre class="py">people = [p3, Person("Omar", 30)]
-print(people)            # a list shows its items with repr
-print(f"Hi {p3}")        # f-strings use str
-p3                       # a notebook's Out[] uses repr</pre>
-  <pre class="o">[Person(Salma, 22), Person(Omar, 30)]
-Hi Salma, 22
-Person(Salma, 22)</pre></div>
   <h3><code>__eq__</code>: what does "equal" mean?</h3>
   <div class="cell"><pre class="py">p4 = Person("Salma", 22)</pre></div>
   <div class="note lec"><div class="lbl">Worth knowing</div><p>Without <code>__eq__</code>, <code>==</code> asks whether both names point to the <strong>same object in the same place in memory</strong>, not whether their values match. That's why two people with identical names and ages compare as <code>False</code> until you define what equality means.</p></div>
@@ -588,27 +555,6 @@ class Shark(metaclass=Animal):
   </div>
   <h3>Why bother? Memory</h3>
   <p>The key point: a generator doesn't produce all its values at once, which can mean better performance. A list holds every item in memory; a generator holds only its current state.</p>
-  <div class="cell" data-label="extra — a million squares: list vs generator"><pre class="py">import sys
-
-squares_list = [i * i for i in range(1_000_000)]   # square brackets: builds everything now
-squares_gen  = (i * i for i in range(1_000_000))   # round brackets: a generator expression
-
-print(f"list:      {sys.getsizeof(squares_list):>10,} bytes")
-print(f"generator: {sys.getsizeof(squares_gen):>10,} bytes")
-print(sum(squares_gen) == sum(squares_list))       # same values in the end</pre>
-  <pre class="o">list:       4,224,364 bytes
-generator:        104 bytes
-True</pre></div>
-  <div class="cell" data-label="extra — generators can even be endless; take just what you need"><pre class="py">import itertools
-
-def count_up(start):
-    while True:              # never ends — fine, values are only made on request
-        yield start
-        start += 1
-
-print(list(itertools.islice(count_up(100), 5)))</pre>
-  <pre class="o">[100, 101, 102, 103, 104]</pre></div>
-  <div class="note trap"><div class="lbl">One pass only</div><p>A generator is used up once it has been looped over. In the cell above, <code>sum(squares_gen)</code> consumed it; a second <code>sum(squares_gen)</code> would give <code>0</code>. Call the generator function again (or rebuild the expression) to start over.</p></div>
 </section>
 
 <section class="section" id="s-quiz">

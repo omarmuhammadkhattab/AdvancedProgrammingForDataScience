@@ -35,7 +35,7 @@
       <h1>One array, <span class="u">a million</span> numbers, no loop.</h1>
       <p class="lead">NumPy is the foundation of numerical Python: pandas, scikit-learn and Matplotlib are all built on its <strong>arrays</strong>. This chapter covers making arrays (by hand or ready-made), describing them (<code>shape</code>, <code>ndim</code>, <code>size</code>), picking parts out (indexing, slicing, boolean masks), doing maths on whole arrays at once, sorting and summarising, and changing shape with <code>reshape</code> and <code>flatten</code>.</p>
       <div class="tags"><span>ndarray</span><span>shape · ndim · size</span><span>arange · zeros · ones · eye</span><span>random</span><span>indexing &amp; slicing</span><span>boolean masks</span><span>element-wise maths</span><span>dot product</span><span>reshape · flatten</span></div>
-      <div class="meta"><span><b>Builds on:</b> lists and slicing, and timing code (chapter 5)</span><span><b>Hands-on:</b> 55 live cells · 3 labs · quiz</span></div>
+      <div class="meta"><span><b>Builds on:</b> lists and slicing, and timing code (chapter 5)</span><span><b>Hands-on:</b> 41 live cells · 3 labs · quiz</span></div>
     </div>
     <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> import numpy as np<br><span class="p">&gt;&gt;&gt;</span> a = np.array([1, 2, 3])<br><span class="p">&gt;&gt;&gt;</span> b = np.array([4, 5, 6])<br><span class="p">&gt;&gt;&gt;</span> a * b<br><span class="o">array([ 4, 10, 18])</span><br><span class="p">&gt;&gt;&gt;</span> a.dot(b)<br><span class="o">32</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
   </div>
@@ -49,7 +49,7 @@
   <p>A Python list can hold anything: numbers, strings, other lists, all mixed. That flexibility costs speed: every item is a separate Python object, and a loop over a list runs Python code for each one. A NumPy <strong>array</strong> (type <code>numpy.ndarray</code>, "n-dimensional array") is different:</p>
   <ul>
     <li>every element has the <strong>same type</strong> (all integers, or all floats…), stored side by side in one block of memory;</li>
-    <li>operations work on the <strong>whole array at once</strong> (<code>a * 2</code>, <code>a + b</code>, <code>a.sum()</code>), and the loop runs in fast compiled C, not in Python;</li>
+    <li>operations work on the <strong>whole array at once</strong> (<code>a + b</code>, <code>a * b</code>), and the loop runs in fast compiled C, not in Python;</li>
     <li>it can have any number of <strong>dimensions</strong>: a vector, a table, a stack of tables…</li>
   </ul>
   <p>By convention it's imported as <code>np</code>:</p>
@@ -83,12 +83,6 @@ a3D</pre>
        [[5, 4, 4],
         [7, 6, 6]]])</pre></div>
   <div class="note plain"><div class="lbl">Count the brackets</div><p>The number of <code>[</code> at the start tells you the number of dimensions: <code>[1, …</code> is 1-D, <code>[[1, …</code> is 2-D, <code>[[[1, …</code> is 3-D. NumPy prints a blank line between the blocks of a 3-D array.</p></div>
-  <div class="cell" data-label="extra — one type for every element: mixing ints and a float makes them all floats"><pre class="py">mixed = np.array([1, 2, 3.5])
-print(mixed, mixed.dtype)
-print(np.array([1, 2, 3]).dtype)</pre>
-  <pre class="o">[1.  2.  3.5] float64
-int32</pre></div>
-  <div class="note plain"><div class="lbl">int32 here, int64 on your computer</div><p>On most computers (Linux, macOS, and Windows with NumPy 2) whole numbers default to <code>int64</code>. The Python on this page runs as a 32-bit program inside the browser, so it shows <code>int32</code>. Same code, same idea; the only difference is how big a number fits.</p></div>
 </section>
 
 <section class="section" id="s-shape">
@@ -110,10 +104,6 @@ int32</pre></div>
   <div class="cell" data-label="size: how many numbers in total"><pre class="py">print(a1D.size, a2D.size, a3D.size)</pre>
   <pre class="o">5 6 12</pre></div>
   <div class="note key"><div class="lbl">Attributes, not methods</div><p><code>shape</code>, <code>ndim</code> and <code>size</code> are written without brackets: they're stored facts about the array, not functions to call. <code>a2D.shape()</code> raises <code>TypeError: 'tuple' object is not callable</code>.</p></div>
-  <div class="cell" data-label="extra — len() only counts the first dimension"><pre class="py">print(len(a2D), a2D.size)
-print(len(a3D), a3D.size)</pre>
-  <pre class="o">2 6
-2 12</pre></div>
 </section>
 
 <section class="section" id="s-ready">
@@ -151,21 +141,8 @@ x</pre>
        [0.58377467, 0.49764147, 0.28356069],
        [0.73679878, 0.99363132, 0.83887669]])</pre></div>
   <div class="note trap"><div class="lbl">Double brackets</div><p><code>np.zeros((4, 6))</code> takes <strong>one</strong> argument, the shape tuple <code>(4, 6)</code>. <code>np.zeros(4, 6)</code> passes <code>6</code> as the second argument (the dtype) and fails. The same goes for <code>ones</code> and <code>random.random</code>.</p></div>
-  <div class="note plain"><div class="lbl">Random means different</div><p>Run the random cell again and you get new numbers, and so do the cells below that use <code>x</code>. That's expected. When you need the same "random" numbers every time (to share results, or to debug), fix the <strong>seed</strong>, as in the next cell.</p></div>
-  <div class="note lec"><div class="lbl">Worth knowing</div><p>Random arrays aren't just for practice. A machine-learning model usually starts with <strong>random</strong> weights and learns by adjusting them step by step (chapter 9 shows this for a neural network). NumPy can draw from many distributions: <code>random</code> (uniform between 0 and 1), <code>standard_normal</code> / <code>randn</code> (a bell curve around 0), <code>integers</code> / <code>randint</code> and more. Pick the one you need from the documentation rather than memorising them.</p></div>
-  <div class="cell" data-label="extra — a seeded generator gives the same numbers on every run"><pre class="py">rng = np.random.default_rng(42)
-print(rng.random(3))
-rng = np.random.default_rng(42)
-print(rng.random(3))   # same three numbers again</pre>
-  <pre class="o">[0.77395605 0.43887844 0.85859792]
-[0.77395605 0.43887844 0.85859792]</pre></div>
-  <div class="cell" data-label="extra — linspace (n evenly spaced points), full, and random integers"><pre class="py">print(np.linspace(0, 1, 5))
-print(np.full((2, 3), 7))
-print(np.random.randint(1, 7, size=10))   # ten dice rolls</pre>
-  <pre class="o">[0.   0.25 0.5  0.75 1.  ]
-[[7 7 7]
- [7 7 7]]
-[5 5 1 6 4 3 2 2 6 1]</pre></div>
+  <div class="note plain"><div class="lbl">Random means different</div><p>Run the random cell again and you get new numbers, and so do the cells below that use <code>x</code>. That's expected.</p></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p>Random arrays aren't just for practice. A machine-learning model usually starts with <strong>random</strong> weights and learns by adjusting them step by step. NumPy can draw from many distributions: <code>random</code> (uniform between 0 and 1), <code>standard_normal</code> / <code>randn</code> (a bell curve around 0), <code>integers</code> / <code>randint</code> and more. Pick the one you need from the documentation rather than memorising them.</p></div>
 </section>
 
 <section class="section" id="s-index">
@@ -181,8 +158,6 @@ print(np.random.randint(1, 7, size=10))   # ten dice rolls</pre>
   <div class="cell" data-label="rows 1 and 2 (3 isn't included), all columns"><pre class="py">x[1:3, :]</pre>
   <pre class="o" data-out="expr">array([[0.07494772, 0.56748696, 0.77961468],
        [0.58377467, 0.49764147, 0.28356069]])</pre></div>
-  <div class="cell" data-label="extra — a whole column: every row, column 1"><pre class="py">x[:, 1]</pre>
-  <pre class="o" data-out="expr">array([0.92437611, 0.56748696, 0.49764147, 0.99363132])</pre></div>
   <p>A <strong>boolean mask</strong> picks elements by a condition. <code>x &gt; 0.3</code> gives an array of <code>True</code>/<code>False</code> of the same shape; putting it inside <code>[ ]</code> keeps only the elements where it's <code>True</code>.</p>
   <div class="cell" data-label="the mask itself"><pre class="py">x &gt; 0.3</pre>
   <pre class="o" data-out="expr">array([[False,  True,  True],
@@ -192,15 +167,6 @@ print(np.random.randint(1, 7, size=10))   # ten dice rolls</pre>
   <div class="cell" data-label="use it to filter: only the values above 0.3 (as a flat 1-D array)"><pre class="py">x[x &gt; 0.3]</pre>
   <pre class="o" data-out="expr">array([0.92437611, 0.99050196, 0.56748696, 0.77961468, 0.58377467,
        0.49764147, 0.73679878, 0.99363132, 0.83887669])</pre></div>
-  <div class="cell" data-label="extra — combine conditions with &amp; and |, each in brackets"><pre class="py">x[(x &gt; 0.3) &amp; (x &lt; 0.7)]</pre>
-  <pre class="o" data-out="expr">array([0.56748696, 0.58377467, 0.49764147])</pre></div>
-  <div class="note trap"><div class="lbl"><code>&amp;</code>, not <code>and</code></div><p>For arrays, combine conditions with <code>&amp;</code> (and), <code>|</code> (or) and <code>~</code> (not), and put each condition in brackets. <code>x &gt; 0.3 and x &lt; 0.7</code> raises <code>ValueError: The truth value of an array … is ambiguous</code>.</p></div>
-  <div class="cell" data-label="extra — a slice is a view: changing it changes the original"><pre class="py">m = np.arange(6)
-part = m[1:4]
-part[0] = 99
-print(m)            # the 99 shows up in m too
-safe = m[1:4].copy()  # use .copy() when you need an independent array</pre>
-  <pre class="o">[ 0 99  2  3  4  5]</pre></div>
   <div class="lab" id="lab-sel">
     <div class="lab-head"><span class="badge">try it</span><span class="title">Which elements does it select?</span></div>
     <div class="lab-body">
@@ -224,7 +190,7 @@ b = np.array([4, 5, 6])</pre></div>
   <pre class="o" data-out="expr">array([ 4, 10, 18])</pre></div>
   <div class="cell" data-label="the dot product: multiply matching elements, then add them up"><pre class="py">a.dot(b)</pre>
   <pre class="o" data-out="expr">32</pre></div>
-  <p>That's 1·4 + 2·5 + 3·6 = 4 + 10 + 18 = <strong>32</strong>. For 2-D arrays, <code>dot</code> is matrix multiplication, and you can also write it as <code>a @ b</code>.</p>
+  <p>That's 1·4 + 2·5 + 3·6 = 4 + 10 + 18 = <strong>32</strong>.</p>
   <div class="note trap"><div class="lbl">Lists don't do maths</div><p>The same operators mean something else for lists. <code>+</code> joins two lists and <code>* 2</code> repeats one. Check the outputs below.</p></div>
   <div class="cell" data-label="the same operators on plain lists"><pre class="py">print([1, 2, 3] + [4, 5, 6])
 print([1, 2, 3] * 2)
@@ -232,21 +198,6 @@ print(np.array([1, 2, 3]) * 2)</pre>
   <pre class="o">[1, 2, 3, 4, 5, 6]
 [1, 2, 3, 1, 2, 3]
 [2 4 6]</pre></div>
-  <div class="cell" data-label="extra — a single number is applied to every element (broadcasting)"><pre class="py">prices = np.array([10.0, 20.0, 35.0])
-print(prices * 1.14)     # add 14% tax to every price
-print(prices - prices.mean())</pre>
-  <pre class="o">[11.4 22.8 39.9]
-[-11.66666667  -1.66666667  13.33333333]</pre></div>
-  <div class="cell" data-label="extra — a row is applied to every row of a table (shapes (2, 3) and (3,))"><pre class="py">table = np.array([[1, 2, 3], [4, 5, 6]])
-print(table + np.array([10, 20, 30]))</pre>
-  <pre class="o">[[11 22 33]
- [14 25 36]]</pre></div>
-  <div class="cell" data-label="extra — shapes that don't match raise an error"><pre class="py">np.array([1, 2, 3]) + np.array([1, 2])</pre>
-  <pre class="o err">ValueError: operands could not be broadcast together with shapes (3,) (2,) </pre></div>
-  <div class="cell" data-label="extra — maths functions work element by element too"><pre class="py">print(np.sqrt(np.array([1, 4, 9, 16])))
-print(np.round(np.array([1.234, 5.678]), 1))</pre>
-  <pre class="o">[1. 2. 3. 4.]
-[1.2 5.7]</pre></div>
 </section>
 
 <section class="section" id="s-stats">
@@ -256,18 +207,6 @@ np.sort(c)</pre>
   <pre class="o" data-out="expr">array([1, 2, 3, 5])</pre></div>
   <div class="cell" data-label="smallest and largest"><pre class="py">print(np.min(c), np.max(c))</pre>
   <pre class="o">1 5</pre></div>
-  <div class="cell" data-label="extra — the usual statistics, as functions or as methods"><pre class="py">print(c.sum(), c.mean(), c.std())
-print(np.argmax(c), np.argmin(c))   # positions of the largest and smallest</pre>
-  <pre class="o">11 2.75 1.479019945774904
-0 3</pre></div>
-  <div class="cell" data-label="extra — on a table, axis=0 goes down the columns, axis=1 along the rows"><pre class="py">t = np.array([[1, 2, 3], [4, 5, 6]])
-print(t.sum())          # everything: 21
-print(t.sum(axis=0))    # per column
-print(t.sum(axis=1))    # per row</pre>
-  <pre class="o">21
-[5 7 9]
-[ 6 15]</pre></div>
-  <div class="note plain"><div class="lbl">axis in plain English</div><p><code>axis=0</code> collapses the rows: you get one answer per <strong>column</strong>. <code>axis=1</code> collapses the columns: one answer per <strong>row</strong>. pandas (chapter 7) uses the same idea.</p></div>
 </section>
 
 <section class="section" id="s-reshape">
@@ -287,18 +226,12 @@ s.shape</pre>
   <pre class="o" data-out="expr">(2, 2, 2, 5)</pre></div>
   <div class="cell" data-label="s itself didn't change"><pre class="py">s.shape</pre>
   <pre class="o" data-out="expr">(4, 10)</pre></div>
-  <div class="note key"><div class="lbl">reshape gives you a new array</div><p><code>s.reshape(2, 2, 10)</code> returns a reshaped array and leaves <code>s</code> as it was. That's why the code above writes <code>s = s.reshape(4, 10)</code> when the change should stick. (The result shares its data with <code>s</code>, like a slice, so it costs no copying.)</p></div>
+  <div class="note key"><div class="lbl">reshape gives you a new array</div><p><code>s.reshape(2, 2, 10)</code> returns a reshaped array and leaves <code>s</code> as it was. That's why the code above writes <code>s = s.reshape(4, 10)</code> when the change should stick.</p></div>
   <p><code>flatten</code> goes the other way: any shape becomes 1-D.</p>
   <div class="cell" data-label="flatten: back to one long row of 40"><pre class="py">sf = s.flatten()
 sf.shape</pre>
   <pre class="o" data-out="expr">(40,)</pre></div>
   <div class="note lec"><div class="lbl">Worth knowing</div><p><code>flatten</code> turns up a lot in machine learning. Many models expect each example as one flat row of numbers, so a 28 × 28 pixel image becomes 784 values in a row before it goes in.</p></div>
-  <div class="cell" data-label="extra — let NumPy work out one dimension with -1"><pre class="py">print(np.arange(12).reshape(3, -1))   # 12 / 3 = 4 columns
-print(np.arange(12).reshape(-1, 6).shape)</pre>
-  <pre class="o">[[ 0  1  2  3]
- [ 4  5  6  7]
- [ 8  9 10 11]]
-(2, 6)</pre></div>
   <div class="lab" id="lab-reshape">
     <div class="lab-head"><span class="badge">try it</span><span class="title">Reshape 24 tiles</span></div>
     <div class="lab-body">
@@ -314,21 +247,23 @@ print(np.arange(12).reshape(-1, 6).shape)</pre>
 <section class="section" id="s-speed">
   <div class="sec-head"><span class="sec-num">6.9</span><h2>How much faster? Measure it</h2></div>
   <p>Chapter 5's tools answer this directly. Sum the squares of a million numbers, once with a Python loop over a list and once with NumPy:</p>
-  <div class="cell" data-label="the same job three ways, timed"><pre class="py">import timeit
+  <div class="cell" data-label="the same job two ways, timed"><pre class="py">import time
 
 nums = list(range(1_000_000))
 arr = np.arange(1_000_000)
 
-t1 = timeit.timeit('sum([v * v for v in nums])', globals=globals(), number=3) / 3
-t2 = timeit.timeit('(arr * arr).sum()', globals=globals(), number=3) / 3
-t3 = timeit.timeit('arr.dot(arr)', globals=globals(), number=3) / 3
+start_time = time.perf_counter()
+total1 = sum([v * v for v in nums])
+t1 = time.perf_counter() - start_time
+
+start_time = time.perf_counter()
+total2 = arr.dot(arr)
+t2 = time.perf_counter() - start_time
+
 print(f"list + loop: {t1:.4f} s")
-print(f"numpy a*a:   {t2:.4f} s   ({t1 / t2:.0f}x faster)")
-print(f"numpy dot:   {t3:.4f} s   ({t1 / t3:.0f}x faster)")</pre>
+print(f"numpy dot:   {t2:.4f} s   ({t1 / t2:.0f}x faster)")</pre>
   <pre class="o">list + loop: 0.4598 s
-numpy a*a:   0.0055 s   (84x faster)
 numpy dot:   0.0036 s   (128x faster)</pre></div>
-  <div class="note ok"><div class="lbl">Vectorise</div><p>Replacing a Python loop over the elements with one whole-array operation is called <strong>vectorising</strong>. It's the most important speed habit in numerical Python. If you're writing <code>for i in range(len(arr))</code> over a NumPy array, there's usually a one-line array version.</p></div>
   <div class="lab" id="lab-pred">
     <div class="lab-head"><span class="badge">try it</span><span class="title">List or array? Predict the output</span></div>
     <div class="lab-body">
@@ -363,16 +298,13 @@ numpy dot:   0.0036 s   (128x faster)</pre></div>
       <div class="q-fb">1·4 + 2·5 + 3·6 = 32. <code>a * b</code> is the element-wise <code>[4, 10, 18]</code>.</div></div>
     <div class="q" data-a="1"><div class="q-text">What is <code>[1, 2, 3] * 2</code> (a plain list)?</div>
       <div class="q-opts"><button class="q-opt"><code>[2, 4, 6]</code></button><button class="q-opt"><code>[1, 2, 3, 1, 2, 3]</code></button><button class="q-opt">An error</button><button class="q-opt"><code>12</code></button></div>
-      <div class="q-fb">Lists repeat. Only <code>np.array([1, 2, 3]) * 2</code> gives <code>[2, 4, 6]</code>.</div></div>
+      <div class="q-fb">Lists repeat.</div></div>
     <div class="q" data-a="3"><div class="q-text"><code>s</code> has shape <code>(4, 10)</code>. Which reshape fails?</div>
       <div class="q-opts"><button class="q-opt"><code>s.reshape(2, 20)</code></button><button class="q-opt"><code>s.reshape(2, 2, 10)</code></button><button class="q-opt"><code>s.reshape(40)</code></button><button class="q-opt"><code>s.reshape(3, 9)</code></button></div>
       <div class="q-fb">3 × 9 = 27 ≠ 40. The new shape must hold exactly the same number of elements.</div></div>
     <div class="q" data-a="2"><div class="q-text">After <code>s.reshape(2, 2, 10)</code> (not assigned to anything), what is <code>s.shape</code>?</div>
       <div class="q-opts"><button class="q-opt"><code>(2, 2, 10)</code></button><button class="q-opt"><code>(40,)</code></button><button class="q-opt">Still <code>(4, 10)</code></button><button class="q-opt">An error</button></div>
       <div class="q-fb">reshape returns a new array. Write <code>s = s.reshape(...)</code> to keep it.</div></div>
-    <div class="q" data-a="1"><div class="q-text"><code>t = np.array([[1, 2, 3], [4, 5, 6]])</code>. What is <code>t.sum(axis=0)</code>?</div>
-      <div class="q-opts"><button class="q-opt"><code>array([6, 15])</code></button><button class="q-opt"><code>array([5, 7, 9])</code></button><button class="q-opt"><code>21</code></button><button class="q-opt"><code>array([1, 4])</code></button></div>
-      <div class="q-fb">axis=0 adds down each column: 1+4, 2+5, 3+6. <code>axis=1</code> would give one sum per row, <code>[6, 15]</code>.</div></div>
     <div class="row"><button class="btn quiz-reset">↺ try again</button></div>
   </div>
 </section>
@@ -385,7 +317,7 @@ numpy dot:   0.0036 s   (128x faster)</pre></div>
     <li>Describe them: <code>.shape</code> (lengths per dimension), <code>.ndim</code> (how many dimensions), <code>.size</code> (how many elements).</li>
     <li>Select: <code>x[0]</code> (a row), <code>x[0, 1]</code> (one element), <code>x[1:3, :]</code> (a slice), <code>x[x &gt; 0.3]</code> (a boolean mask).</li>
     <li><code>+ - * /</code> work element by element; <code>a.dot(b)</code> is the dot product. Lists behave differently (<code>+</code> joins, <code>*</code> repeats).</li>
-    <li><code>np.sort</code>, <code>np.min</code>, <code>np.max</code>, <code>.sum()</code>, <code>.mean()</code>; <code>axis=0</code> per column, <code>axis=1</code> per row.</li>
+    <li><code>np.sort</code>, <code>np.min</code>, <code>np.max</code>.</li>
     <li><code>reshape</code> needs the same number of elements and returns a new array; <code>flatten</code> makes it 1-D.</li>
   </ul></div>
 </section>
@@ -403,7 +335,7 @@ document.addEventListener('ds:ready', () => {
 
   /* ---------- selection painter ---------- */
   (function () {
-    const PRE = ['a[0]', 'a[1, 3]', 'a[1:3, :]', 'a[:, 1]', 'a[1:3, 2:4]', 'a[-1]', 'a[::2, ::2]', 'a[a > 12]', 'a[a % 2 == 0]', 'a[0][1]'];
+    const PRE = ['a[0]', 'a[1, 3]', 'a[1:3, :]', 'a[:, 1]', 'a[1:3, 2:4]', 'a[-1]', 'a[a > 12]', 'a[a % 2 == 0]', 'a[0][1]'];
     const WHY = {
       'a[0]': 'One index on a 2-D array picks a whole <b>row</b>: row 0.',
       'a[1, 3]': '<code>[row, column]</code>: row 1, column 3. One element, a plain number.',
@@ -411,7 +343,6 @@ document.addEventListener('ds:ready', () => {
       'a[:, 1]': 'Every row, column 1: a whole column, returned as a 1-D array.',
       'a[1:3, 2:4]': 'Slicing both ways cuts out a block: rows 1–2, columns 2–3.',
       'a[-1]': 'Negative indexes count from the end: the last row.',
-      'a[::2, ::2]': 'A step of 2 in both dimensions: every other row, every other column.',
       'a[a > 12]': 'A boolean mask: every element whose value is above 12, returned as a flat 1-D array.',
       'a[a % 2 == 0]': 'Another mask: the even numbers.',
       'a[0][1]': 'Two steps: <code>a[0]</code> is row 0, then <code>[1]</code> is its element 1. Same element as <code>a[0, 1]</code>, but the comma version is one step and is the usual NumPy style.'
@@ -478,11 +409,8 @@ document.addEventListener('ds:ready', () => {
       ['[1, 2, 3] + [4, 5, 6]', ['[5, 7, 9]', '[1, 2, 3, 4, 5, 6]', 'TypeError'], 1, 'For lists, <code>+</code> joins them end to end.'],
       ['np.array([1, 2, 3]) + np.array([4, 5, 6])', ['array([5, 7, 9])', 'array([1, 2, 3, 4, 5, 6])', '21'], 0, 'For arrays, <code>+</code> adds element by element.'],
       ['[1, 2, 3] * 2', ['[2, 4, 6]', '[1, 2, 3, 1, 2, 3]', 'TypeError'], 1, 'A list times a number repeats the list.'],
-      ['np.array([1, 2, 3]) * 2', ['array([2, 4, 6])', 'array([1, 2, 3, 1, 2, 3])', 'TypeError'], 0, 'The 2 is applied to every element.'],
-      ['np.array([1, 2, 3]) + 10', ['TypeError', 'array([11, 12, 13])', 'array([1, 2, 3, 10])'], 1, 'Broadcasting: the single number is added to every element.'],
-      ['[1, 2, 3] + 10', ['[11, 12, 13]', '[1, 2, 3, 10]', 'TypeError'], 2, 'A list can only be joined with another list: <em>can only concatenate list (not "int") to list</em>.'],
-      ['np.array([1, 2.5, 3]).dtype', ["dtype('int64')", "dtype('float64')", 'mixed'], 1, 'All elements must share one type, so the integers become floats.'],
-      ['len(np.zeros((3, 4)))', ['12', '3', '(3, 4)'], 1, '<code>len</code> counts only the first dimension (rows). <code>.size</code> would be 12.']
+      ['np.array([1, 2, 3]) * np.array([4, 5, 6])', ['array([4, 10, 18])', '32', 'TypeError'], 0, 'For arrays, <code>*</code> multiplies matching elements: 1·4, 2·5, 3·6.'],
+      ['np.array([1, 2, 3]).dot(np.array([4, 5, 6]))', ['array([4, 10, 18])', '32', 'array([5, 7, 9])'], 1, 'The dot product multiplies matching elements and adds them up: 4 + 10 + 18 = 32.']
     ];
     let right = 0, done = 0;
     function draw() {

@@ -19,7 +19,7 @@
       <h1>Every program breaks. <span class="u">Good ones</span> break politely.</h1>
       <p class="lead">The three kinds of error and how to tell them apart, the exceptions you'll meet every day, and what to do about them: check your input, catch exceptions with <code>try</code> / <code>except</code> / <code>else</code> / <code>finally</code>, raise your own, step through code with the Python debugger, and write test cases. Cells that call <code>input()</code> have a box for what you'd type, so you can feed them bad input on purpose.</p>
       <div class="tags"><span>SyntaxError</span><span>runtime errors</span><span>logical errors</span><span>input sanitization</span><span>try / except</span><span>else / finally</span><span>raise</span><span>custom exceptions</span><span>pdb</span><span>test cases</span></div>
-      <div class="meta"><span><b>Builds on:</b> basic Python, and classes from chapter 2</span><span><b>Hands-on:</b> 37 live cells · 5 labs · quiz</span></div>
+      <div class="meta"><span><b>Builds on:</b> basic Python, and classes from chapter 2</span><span><b>Hands-on:</b> 26 live cells · 4 labs · quiz</span></div>
     </div>
     <div class="repl" aria-hidden="true"><span class="p">&gt;&gt;&gt;</span> 10 / 0<br><span class="o" style="color:var(--coral)">ZeroDivisionError: division by zero</span><br><span class="p">&gt;&gt;&gt;</span> try:<br><span class="p">...</span>     10 / 0<br><span class="p">...</span> except ZeroDivisionError:<br><span class="p">...</span>     print("Cannot divide by zero!")<br><span class="o">Cannot divide by zero!</span><br><span class="p">&gt;&gt;&gt;</span> <span class="cursor"></span></div>
   </div>
@@ -59,9 +59,6 @@
 y = ((x+5)*12+4</pre>
   <pre class="o err">SyntaxError: '(' was never closed (line 2)</pre></div>
   <div class="note key"><div class="lbl">Nothing ran</div><p>Line 1 of that cell asks for input, yet Python never asked. A syntax error is found while the whole cell is being <strong>read</strong>, before a single line runs. You can see it here: the first <code>print</code> is fine, but it never prints.</p></div>
-  <div class="cell" data-label="extra — a syntax error stops the whole cell, even the lines above it"><pre class="py">print("does line 1 run?")
-print("hello"</pre>
-  <pre class="o err">SyntaxError: '(' was never closed (line 2)</pre></div>
   <div class="cell" data-label="the loop body is not indented"><pre class="py">s = 0
 for i in range(10):
 s += i
@@ -114,23 +111,6 @@ print(person['Name'])</pre>
   <div class="note plain"><div class="lbl">About the file error</div><p>On your own computer the message reads <code>[Errno 2] No such file or directory</code>. Here it says <code>[Errno 44]</code> because this page's Python runs inside the browser, which numbers that error differently. Same exception, same meaning.</p></div>
   <h3>Reading an error message</h3>
   <p>In a real script Python prints a <strong>traceback</strong>: the chain of calls that led to the error. Read it <strong>from the bottom up</strong>. The last line is the exception and its message. The lines above it say where it happened, then who called that, and so on up to your starting point.</p>
-  <div class="cell" data-label="extra — a full traceback, printed instead of crashing"><pre class="py">import sys, traceback
-
-def average(values):
-    return sum(values) / len(values)
-
-def report(data):
-    return f"mean = {average(data)}"
-
-try:
-    report([])
-except ZeroDivisionError:
-    traceback.print_exc(file=sys.stdout)</pre>
-  <pre class="o">Traceback (most recent call last):
-  File "&lt;cell&gt;", line 10, in &lt;module&gt;
-  File "&lt;cell&gt;", line 7, in report
-  File "&lt;cell&gt;", line 4, in average
-ZeroDivisionError: division by zero</pre></div>
   <div class="note key"><div class="lbl">How to read it</div><p>Bottom line: <code>ZeroDivisionError: division by zero</code> — what happened. One step up: inside <code>average</code>, line 4 — where. Above that: <code>report</code> called <code>average</code>, and line 10 called <code>report</code> — how we got there. The fix belongs where the bad value came from: an empty list was passed in.</p></div>
 </section>
 
@@ -142,23 +122,12 @@ y = x / x + 1  # y = x / (x + 1)
 print(y)</pre>
   <pre class="o">2.0</pre></div>
   <p><code>/</code> is done before <code>+</code>, so this is <code>(3 / 3) + 1 = 2.0</code>, not <code>3 / 4 = 0.75</code>. Brackets say what you mean:</p>
-  <div class="cell" data-label="extra — fixed with brackets"><pre class="py">y = x / (x + 1)
-print(y)</pre>
-  <pre class="o">0.75</pre></div>
   <p>A loop that never ends is another classic logical error. Here nothing ever changes <code>i</code>, so <code>i &lt; n</code> stays true forever. In Jupyter you have to press <em>Interrupt</em>, which stops it with a <code>KeyboardInterrupt</code>. (It's shown here as plain code, not a runnable cell, because it would freeze this page.)</p>
   <pre class="static hl-py">s = 1
 i = 2
 n = 10
 while i &lt; n:
     s += s * x / i</pre>
-  <div class="cell" data-label="extra — the missing line"><pre class="py">s = 1
-i = 2
-n = 10
-while i &lt; n:
-    s += s * x / i
-    i += 1          # without this line, i stays 2 forever
-print(s)</pre>
-  <pre class="o">55.0</pre></div>
   <div class="note trap"><div class="lbl">The only defence is checking</div><p>Since nothing warns you, logical errors are found by <strong>checking results</strong>: try a value where you know the answer (x = 3 should give 0.75), print intermediate values, and write test cases (4.10).</p></div>
 </section>
 
@@ -265,29 +234,6 @@ Please enter the name Han
   </table></div>
   <div class="note lec"><div class="lbl">Worth knowing</div><p>Both approaches work: nested <code>if … else</code> checks (like 4.5) or <code>try</code> / <code>except</code>. In practice <code>try</code> / <code>except</code> is the one you'll use most. Watch the indentation: everything indented under <code>try:</code> is "the code to try". When an exception is handled, the user sees your message instead of the red error screen, and the program carries on. A final bare <code>except:</code> plays the same role as the last <code>else</code> in an <code>if</code> / <code>elif</code> chain: it catches whatever you didn't foresee. That's exactly why it needs care.</p></div>
   <div class="note trap"><div class="lbl">Avoid the bare except:</div><p>A bare <code>except:</code> catches <em>everything</em>, including a misspelled variable name (<code>NameError</code>) and even pressing <em>Interrupt</em> (<code>KeyboardInterrupt</code>). Real bugs get hidden behind "Something happens!!!!!". Catch the exceptions you expect; if you need a catch-all, use <code>except Exception as e:</code> and print <code>e</code> so you can see what happened.</p></div>
-  <div class="cell" data-label="extra — catch several kinds at once, and look at the exception with as"><pre class="py">for text in ["4", "zero", "0"]:
-    try:
-        value = 10 / int(text)
-    except (ValueError, ZeroDivisionError) as e:
-        print(f"{text!r}: {type(e).__name__}: {e}")
-    else:
-        print(f"{text!r}: {value}")</pre>
-  <pre class="o">'4': 2.5
-'zero': ValueError: invalid literal for int() with base 10: 'zero'
-'0': ZeroDivisionError: division by zero</pre></div>
-  <h3>Which <code>except</code> catches it? Exceptions are a family tree</h3>
-  <p>Exceptions are classes, and they inherit from each other (chapter 2). An <code>except</code> clause catches its own class <strong>and every class below it</strong>. <code>except LookupError</code> catches both <code>IndexError</code> and <code>KeyError</code>. <code>except Exception</code> catches almost everything. Python checks the clauses <strong>top to bottom</strong> and uses the first match, so order matters.</p>
-  <div class="lab" id="lab-hier">
-    <div class="lab-head"><span class="badge">see it</span><span class="title">Raise an exception, watch which handler catches it</span></div>
-    <div class="lab-body">
-      <div class="row small"><span class="muted">raise</span><span id="hr-ex"></span></div>
-      <div class="row small"><span class="muted">handler order</span><span class="seg"><button class="btn on" data-order="good">specific first</button><button class="btn" data-order="bad">general first</button></span></div>
-      <div class="tree" id="hr-tree"></div>
-      <div class="handlers" id="hr-handlers"></div>
-      <div class="explain" id="hr-exp"></div>
-    </div>
-  </div>
-  <div class="note key"><div class="lbl">Ask forgiveness or permission?</div><p>4.5 checked first and then acted ("look before you leap"). This section acts first and handles the failure ("easier to ask forgiveness than permission"). Python code often prefers <code>try</code> / <code>except</code>: it keeps the normal path readable instead of burying it in nested <code>if … else</code> checks, and it also covers problems you didn't think to check for.</p></div>
 </section>
 
 <section class="section" id="s-raise">
@@ -306,17 +252,6 @@ def validate_age(a):
 except NegativeAgeError as e:
     print(e)</pre>
   <pre class="o">Age cannot be negative</pre></div>
-  <div class="cell" data-label="extra — a valid age goes straight through"><pre class="py">validate_age(30)</pre>
-  <pre class="o">Age:30</pre></div>
-  <div class="cell" data-label="extra — raising a built-in exception with a helpful message"><pre class="py">def mean(values):
-    if not values:
-        raise ValueError("mean() needs at least one value")
-    return sum(values) / len(values)
-
-print(mean([2, 4, 9]))
-mean([])</pre>
-  <pre class="o err">5.0
-ValueError: mean() needs at least one value</pre></div>
   <div class="note lec"><div class="lbl">Worth knowing</div><p><strong>Write verification code</strong> wherever a value has rules. If a formula's input must never be negative (a length, an age, the number under a square root), check it in the code and raise an exception when it is, rather than letting a wrong number travel on and spoil every later result.</p></div>
   <div class="note plain"><div class="lbl">Why bother with a custom class?</div><p>A name like <code>NegativeAgeError</code> says exactly what went wrong, and code that calls yours can catch <em>that</em> problem specifically, without accidentally catching unrelated ones. Compare the message <code>Age cannot be negative</code> with what you'd get otherwise: probably a confusing error several steps later.</p></div>
 </section>
@@ -344,18 +279,6 @@ Final statement</pre></div>
     </div>
   </div>
   <p>The classic use of <code>finally</code> is cleaning up: closing a file or a database connection however the code above ended.</p>
-  <div class="cell" data-label="extra — finally closes the file even though writing failed"><pre class="py">f = open("notes.txt", "w")
-try:
-    f.write("first line\n")
-    f.write(10)            # TypeError: write() needs text, not a number
-except TypeError as e:
-    print("problem:", e)
-finally:
-    f.close()
-    print("file closed?", f.closed)</pre>
-  <pre class="o">problem: write() argument must be str, not int
-file closed? True</pre></div>
-  <div class="note ok"><div class="lbl">The shortcut you'll see everywhere</div><p><code>with open("notes.txt", "w") as f:</code> does the <code>try</code> / <code>finally</code> / <code>close()</code> for you: the file is closed when the block ends, whatever happens inside it.</p></div>
 </section>
 
 <section class="section" id="s-debug">
@@ -369,14 +292,6 @@ file closed? True</pre></div>
   <div class="note lec"><div class="lbl">Worth knowing</div><p>Start with the error message. Jupyter shows the type of error and an arrow (<code>----&gt;</code>) at the line where it happened. The message isn't always perfectly clear, but the arrow tells you where to look, so go back to that part of the code first.</p></div>
   <h3>1 · Print debugging</h3>
   <p>Here's a bug worth chasing. A program reads two numbers with <code>input()</code>, adds them, and prints <code>42</code> for 4 + 2. A print inside the function shows why:</p>
-  <div class="cell" data-label="extra — print the values AND their types"><pre class="py">def add(a, b):
-    print(f"DEBUG add: a={a!r} ({type(a).__name__}), b={b!r} ({type(b).__name__})")
-    return a + b
-
-x, y = "4", "2"          # what input() gives you: text, not numbers
-print(add(x, y))</pre>
-  <pre class="o">DEBUG add: a='4' (str), b='2' (str)
-42</pre></div>
   <p><code>input()</code> always returns a <strong>string</strong>, and <code>+</code> on strings glues them together: <code>"4" + "2"</code> is <code>"42"</code>. The fix is to convert: <code>int(input())</code>.</p>
   <div class="note lec"><div class="lbl">Worth knowing</div><p>Print debugging is especially useful for logical errors in long calculations. If a formula with many steps gives a wrong answer, split it into parts, store each part in a variable and print them all. The first value that isn't what you expect tells you exactly where the mistake is.</p></div>
   <h3>2 · The Python debugger, pdb</h3>
@@ -434,43 +349,19 @@ ipdb&gt; <span class="cmd">continue</span>
       <div class="row small"><span class="muted">(Pdb)</span><input class="txt" id="pd-cmd" placeholder="type a command, e.g. p x" style="flex:1;min-width:10rem" aria-label="debugger command"><button class="btn primary" id="pd-go">enter</button></div>
     </div>
   </div>
-  <div class="note lec"><div class="lbl">Worth knowing</div><p><code>pdb</code> comes with Python, so there's nothing to install: just <code>import pdb</code>. Every command it understands (and what you can ask it) is listed in the <code>pdb</code> page of the Python documentation. The table below has the ones you'll use most.</p></div>
+  <div class="note lec"><div class="lbl">Worth knowing</div><p><code>pdb</code> comes with Python, so there's nothing to install: just <code>import pdb</code>. Every command it understands (and what you can ask it) is listed in the <code>pdb</code> page of the Python documentation. The table below has the ones used in this chapter.</p></div>
   <div class="table-wrap"><table class="t">
     <tr><th>command</th><th>does</th></tr>
-    <tr><td class="mono">n (next)</td><td>run the current line, stop at the next one in the same function</td></tr>
-    <tr><td class="mono">s (step)</td><td>like <code>n</code>, but goes <em>into</em> a function call</td></tr>
     <tr><td class="mono">c (continue)</td><td>run until the next breakpoint, or the end</td></tr>
     <tr><td class="mono">p expr</td><td>print the value of a variable or expression</td></tr>
     <tr><td class="mono">whatis expr</td><td>print its type</td></tr>
     <tr><td class="mono">display expr</td><td>show the value now, and again every time it changes</td></tr>
-    <tr><td class="mono">l (list)</td><td>show the code around the current line</td></tr>
-    <tr><td class="mono">b 12</td><td>set a breakpoint at line 12</td></tr>
-    <tr><td class="mono">q (quit)</td><td>stop debugging (and the program)</td></tr>
   </table></div>
 </section>
 
 <section class="section" id="s-test">
   <div class="sec-head"><span class="sec-num">4.10</span><h2>Write test cases</h2></div>
   <p>Test cases are how you catch the logical errors that no exception will ever report. The recipe: <strong>create a set of inputs</strong> whose correct answers you know, <strong>run your program for each one</strong>, and <strong>collect the outputs</strong> to compare. Include the awkward cases: zero, negatives, empty lists, the first and last positions.</p>
-  <div class="cell" data-label="extra — a small table of test cases"><pre class="py">def ratio(x):
-    return x / (x + 1)
-
-tests = [(3, 0.75), (1, 0.5), (0, 0.0), (-3, 1.5)]
-for value, expected in tests:
-    got = ratio(value)
-    status = "ok  " if abs(got - expected) &lt; 1e-9 else "FAIL"
-    print(f"{status} ratio({value}) = {got}   expected {expected}")</pre>
-  <pre class="o">ok   ratio(3) = 0.75   expected 0.75
-ok   ratio(1) = 0.5   expected 0.5
-ok   ratio(0) = 0.0   expected 0.0
-ok   ratio(-3) = 1.5   expected 1.5</pre></div>
-  <p><code>assert</code> is the one-line version: it does nothing when the condition is true, and raises <code>AssertionError</code> (with your message) when it's false.</p>
-  <div class="cell" data-label="extra — assert"><pre class="py">assert ratio(3) == 0.75
-assert ratio(1) == 0.5, "ratio(1) should be one half"
-print("all asserts passed")
-assert ratio(0) == 1, "ratio(0) should be 1"    # oops: the expectation is wrong, not ratio</pre>
-  <pre class="o err">all asserts passed
-AssertionError: ratio(0) should be 1</pre></div>
   <div class="note lec"><div class="lbl">Worth knowing</div><p>Testing is a whole field of its own, and <strong>software tester</strong> is a full-time job. A tester runs the program on prepared inputs and reports back to the developer: "with input X it should give Y, but it gave Z". Then the developer fixes it and the tests are run again.</p></div>
   <div class="lab" id="lab-test">
     <div class="lab-head"><span class="badge">try it</span><span class="title">Test bench: run the tests, fix the function, run them again</span></div>
@@ -503,15 +394,9 @@ AssertionError: ratio(0) should be 1</pre></div>
     <div class="q" data-a="2"><div class="q-text">In <code>try</code> / <code>except</code> / <code>else</code> / <code>finally</code>, when does <code>else</code> run?</div>
       <div class="q-opts"><button class="q-opt">Always</button><button class="q-opt">Only when an exception was caught</button><button class="q-opt">Only when the try block raised nothing</button><button class="q-opt">Only when an exception was not caught</button></div>
       <div class="q-fb"><code>else</code> = "the try succeeded". <code>finally</code> is the one that always runs.</div></div>
-    <div class="q" data-a="1"><div class="q-text">The handlers are <code>except Exception:</code> first, then <code>except KeyError:</code>. A KeyError is raised. Which runs?</div>
-      <div class="q-opts"><button class="q-opt"><code>except KeyError</code>, the more specific one</button><button class="q-opt"><code>except Exception</code>, because it comes first and KeyError is a kind of Exception</button><button class="q-opt">Both</button><button class="q-opt">Neither</button></div>
-      <div class="q-fb">Python takes the first matching clause from the top. Put specific exceptions first and general ones last.</div></div>
     <div class="q" data-a="3"><div class="q-text">How do you create your own exception type?</div>
       <div class="q-opts"><button class="q-opt"><code>def MyError(): raise</code></button><button class="q-opt"><code>MyError = Exception</code></button><button class="q-opt"><code>raise "MyError"</code></button><button class="q-opt"><code>class MyError(Exception): pass</code></button></div>
       <div class="q-fb">A class that inherits from <code>Exception</code>. Then <code>raise MyError("message")</code> and <code>except MyError as e</code>.</div></div>
-    <div class="q" data-a="0"><div class="q-text">In the debugger, what's the difference between <code>n</code> and <code>s</code>?</div>
-      <div class="q-opts"><button class="q-opt"><code>s</code> goes into a function call; <code>n</code> runs the call and stops at the next line</button><button class="q-opt">They're the same</button><button class="q-opt"><code>n</code> prints a variable, <code>s</code> sets a breakpoint</button><button class="q-opt"><code>s</code> stops the program</button></div>
-      <div class="q-fb">next = step over, step = step into. <code>c</code> continues to the next breakpoint.</div></div>
     <div class="q" data-a="2"><div class="q-text">Why should you avoid a bare <code>except:</code>?</div>
       <div class="q-opts"><button class="q-opt">It's a syntax error</button><button class="q-opt">It only catches built-in exceptions</button><button class="q-opt">It catches everything, so real bugs (even a typo) are silently hidden</button><button class="q-opt">It makes the program slower</button></div>
       <div class="q-fb">Catch what you expect. For a catch-all, <code>except Exception as e:</code> and print <code>e</code>.</div></div>
@@ -528,10 +413,10 @@ AssertionError: ratio(0) should be 1</pre></div>
     <li>Three kinds of error: <strong>syntax</strong> (bad grammar, nothing runs), <strong>runtime</strong> (an exception at one line, the lines before it ran), <strong>logical</strong> (no error, wrong answer).</li>
     <li>Everyday exceptions: <code>NameError</code>, <code>ZeroDivisionError</code>, <code>TypeError</code>, <code>IndexError</code>, <code>KeyError</code>, <code>FileNotFoundError</code>, <code>ValueError</code>. Read tracebacks bottom-up.</li>
     <li>Prevent: plan first (functions, data structures, algorithms, order), then <strong>sanitize input</strong>: check it and clean it. <code>input()</code> returns a string.</li>
-    <li>Handle: <code>try</code> the risky code, <code>except SpecificError as e</code> what you expect (specific first), <code>else</code> on success, <code>finally</code> always. Avoid bare <code>except:</code>.</li>
+    <li>Handle: <code>try</code> the risky code, <code>except SpecificError as e</code> what you expect, <code>else</code> on success, <code>finally</code> always. Avoid bare <code>except:</code>.</li>
     <li>Verify: <code>raise</code> an exception when a value is unacceptable; make your own with <code>class MyError(Exception): pass</code>.</li>
-    <li>Debug: print values (and types), use <code>breakpoint()</code> and pdb (<code>n</code>, <code>s</code>, <code>c</code>, <code>p</code>, <code>whatis</code>), read error messages.</li>
-    <li>Test: inputs with known answers, including edge cases; <code>assert</code> for quick checks.</li>
+    <li>Debug: print values (and types), use <code>breakpoint()</code> and pdb (<code>c</code>, <code>p</code>, <code>whatis</code>, <code>display</code>), read error messages.</li>
+    <li>Test: inputs with known answers, including edge cases.</li>
   </ul></div>
 </section>
 
@@ -584,49 +469,6 @@ document.addEventListener('ds:ready', () => {
     draw();
   })();
 
-  /* ---------- exception family tree ---------- */
-  (function () {
-    const TREE = [
-      ['BaseException', null], ['KeyboardInterrupt', 'BaseException'], ['Exception', 'BaseException'],
-      ['ArithmeticError', 'Exception'], ['ZeroDivisionError', 'ArithmeticError'],
-      ['LookupError', 'Exception'], ['IndexError', 'LookupError'], ['KeyError', 'LookupError'],
-      ['ValueError', 'Exception'], ['TypeError', 'Exception'], ['NameError', 'Exception'],
-      ['OSError', 'Exception'], ['FileNotFoundError', 'OSError'], ['NegativeAgeError', 'Exception']
-    ];
-    const parent = Object.fromEntries(TREE);
-    const depth = n => parent[n] ? 1 + depth(parent[n]) : 0;
-    const chain = n => n ? [n].concat(chain(parent[n])) : [];
-    const ORDERS = {
-      good: ['IndexError', 'KeyError', 'ZeroDivisionError', 'LookupError', 'Exception', ''],
-      bad: ['Exception', 'IndexError', 'KeyError', 'ZeroDivisionError', 'LookupError', '']
-    };
-    const RAISE = ['IndexError', 'KeyError', 'ZeroDivisionError', 'ValueError', 'FileNotFoundError', 'NegativeAgeError', 'KeyboardInterrupt'];
-    let ex = 'KeyError', order = 'good';
-    $('#hr-ex').innerHTML = '<span class="seg">' + RAISE.map(r => `<button class="btn" data-ex="${r}">${r}</button>`).join('') + '</span>';
-    $('#hr-ex .seg').style.flexWrap = 'wrap';
-    function draw() {
-      $$('#hr-ex .btn').forEach(b => b.classList.toggle('on', b.dataset.ex === ex));
-      $$('#lab-hier [data-order]').forEach(b => b.classList.toggle('on', b.dataset.order === order));
-      const up = chain(ex);
-      const hs = ORDERS[order];
-      const catcher = hs.findIndex(h => h === '' || up.includes(h));
-      $('#hr-tree').innerHTML = TREE.map(([n]) => `<div>${'    '.repeat(depth(n))}${depth(n) ? '└ ' : ''}<span class="${n === ex ? 'hit' : up.includes(n) ? 'on' : ''}">${n}</span>${n === 'NegativeAgeError' ? '   <span style="color:var(--muted)"># yours, 4.7</span>' : ''}</div>`).join('');
-      $('#hr-handlers').innerHTML = hs.map((h, i) => {
-        const dead = order === 'bad' && i > 0 && h !== '';
-        return `<div class="${i === catcher ? 'catch' : dead ? 'dead' : ''}">${h ? 'except ' + h + ':' : 'except:   # bare'}${i === catcher ? '   ← caught here' : dead ? '   (never reached for these)' : ''}</div>`;
-      }).join('');
-      const h = hs[catcher];
-      let msg = `<b>${ex}</b>'s family line: ${up.join(' → ')}. `;
-      if (h === '') msg += ex === 'KeyboardInterrupt' ? 'It isn\'t an <code>Exception</code> (it inherits straight from <code>BaseException</code>), so only the bare <code>except:</code> catches it — that\'s why a bare except can stop you interrupting a stuck program.' : 'No named handler matches, so the bare <code>except:</code> catches it.';
-      else if (h === ex) msg += `<code>except ${h}</code> matches it exactly.`;
-      else msg += `<code>except ${h}</code> matches because ${ex} is a kind of ${h}.`;
-      if (order === 'bad') msg += ' With <code>except Exception</code> on top, every ordinary exception stops there: the specific handlers below it can never run. Specific first, general last.';
-      $('#hr-exp').innerHTML = msg;
-    }
-    $$('#hr-ex .btn').forEach(b => b.addEventListener('click', () => { ex = b.dataset.ex; draw(); }));
-    $$('#lab-hier [data-order]').forEach(b => b.addEventListener('click', () => { order = b.dataset.order; draw(); }));
-    draw();
-  })();
 
   /* ---------- try / except / else / finally flow ---------- */
   (function () {
@@ -670,7 +512,7 @@ document.addEventListener('ds:ready', () => {
         vars = { x: parseInt(tx, 10), y: parseInt(ty, 10) };
       } else vars = { x: tx, y: ty };
       pos = 8; where(); mark();
-      say('Paused at the line after breakpoint(). Try  whatis x  then  s  to step into add().', 'dim');
+      say('Paused at the line after breakpoint(). Try  whatis x  and  p y  then  c  to carry on.', 'dim');
     }
     const sum = (a, b) => typeof a === 'string' ? a + b : a + b;
     function step(into) {
@@ -700,18 +542,18 @@ document.addEventListener('ds:ready', () => {
       else if (/^(c|cont|continue)$/.test(t)) { if (ended) say('The program has finished. Press restart.', 'dim'); else finish(); }
       else if (/^(q|quit|exit)$/.test(t)) { say('Debugging stopped (the program was ended too).', 'dim'); ended = true; mark(); }
       else if (/^(l|list|ll)$/.test(t)) say('(the code above shows where you are: the highlighted line)', 'dim');
-      else if (/^(h|help)$/.test(t)) say('Commands here: n, s, c, q, p name, whatis name, display name, l', 'dim');
+      else if (/^(h|help)$/.test(t)) say('Commands here: c, p name, whatis name, display name', 'dim');
       else if ((m = /^(p|pp|whatis|display)\s+([A-Za-z_]\w*)$/.exec(t))) {
         if (ended) { say('The program has finished. Press restart.', 'dim'); return; }
         const r = lookup(m[2]);
-        if (!r) { say(`*** NameError: name '${esc(m[2])}' is not defined` + (m[2] === 'summ' ? '  (line 8 hasn\'t run yet)' : frame === 'mod' && ['a', 'b', 'result'].includes(m[2]) ? '  (it only exists inside add — step into it with s)' : ''), 'cmd'); return; }
+        if (!r) { say(`*** NameError: name '${esc(m[2])}' is not defined` + (m[2] === 'summ' ? '  (line 8 hasn\'t run yet)' : frame === 'mod' && ['a', 'b', 'result'].includes(m[2]) ? '  (it only exists inside add)' : ''), 'cmd'); return; }
         if (m[1] === 'whatis') say(r.raw ? r.t : typ(r.v));
         else if (m[1] === 'display') say(`display ${esc(m[2])}: ${r.raw || rep(r.v)}`);
         else say(r.raw || rep(r.v));
       } else if ((m = /^(\w+)$/.exec(t)) && lookup(m[1])) { const r = lookup(m[1]); say(r.raw || rep(r.v)); }
-      else say(`*** unknown command here: ${esc(t)}  (try n, s, c, p x, whatis x)`, 'dim');
+      else say(`*** unknown command here: ${esc(t)}  (try p x, whatis x, display x, c)`, 'dim');
     }
-    $('#pd-btns').innerHTML = ['n', 's', 'c', 'p x', 'p y', 'whatis x', 'p a', 'p result', 'p summ', 'whatis summ'].map(c => `<button class="btn" data-c="${c}">${c}</button>`).join('');
+    $('#pd-btns').innerHTML = ['p x', 'p y', 'whatis x', 'whatis y', 'display x', 'c'].map(c => `<button class="btn" data-c="${c}">${c}</button>`).join('');
     $$('#pd-btns .btn').forEach(b => b.addEventListener('click', () => cmd(b.dataset.c)));
     $('#pd-go').addEventListener('click', () => { cmd($('#pd-cmd').value); $('#pd-cmd').value = ''; });
     $('#pd-cmd').addEventListener('keydown', e => { if (e.key === 'Enter') { cmd($('#pd-cmd').value); $('#pd-cmd').value = ''; } });
